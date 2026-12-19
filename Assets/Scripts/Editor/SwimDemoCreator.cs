@@ -4,6 +4,8 @@ using UnityEngine;
 public static class SwimDemoCreator
 {
     private const float FloorY = -6f;
+    private const string AvatarPath = "Assets/Meshes/Avatar.fbx";
+    private const float AvatarScale = 1f;
 
     [MenuItem("Tools/Underwater Controller/Create Swimmer Demo")]
     private static void CreateSwimmerDemo()
@@ -70,11 +72,25 @@ public static class SwimDemoCreator
         GameObject visual = new GameObject("CreatureVisual");
         visual.transform.SetParent(root.transform, false);
 
-        CreateVisual(PrimitiveType.Sphere, "Body", visual.transform, Vector3.zero, new Vector3(1.2f, 0.18f, 0.9f), Vector3.zero, material);
-        CreateVisual(PrimitiveType.Sphere, "Head", visual.transform, new Vector3(0f, 0f, 1f), new Vector3(0.55f, 0.14f, 0.7f), Vector3.zero, material);
-        CreateVisual(PrimitiveType.Cube, "FinLeft", visual.transform, new Vector3(-1.15f, 0f, -0.15f), new Vector3(1.5f, 0.06f, 0.6f), new Vector3(0f, -20f, 0f), material);
-        CreateVisual(PrimitiveType.Cube, "FinRight", visual.transform, new Vector3(1.15f, 0f, -0.15f), new Vector3(1.5f, 0.06f, 0.6f), new Vector3(0f, 20f, 0f), material);
-        CreateVisual(PrimitiveType.Cube, "Tail", visual.transform, new Vector3(0f, 0f, -1.4f), new Vector3(0.08f, 0.05f, 1.6f), Vector3.zero, material);
+        GameObject avatarPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(AvatarPath);
+        if (avatarPrefab != null)
+        {
+            GameObject avatar = Object.Instantiate(avatarPrefab);
+            avatar.name = "AvatarModel";
+            avatar.transform.SetParent(visual.transform, false);
+            avatar.transform.localPosition = Vector3.zero;
+            avatar.transform.localRotation = Quaternion.identity;
+            avatar.transform.localScale = Vector3.one * AvatarScale;
+            root.AddComponent<SwimSecondaryMotion>();
+        }
+        else
+        {
+            CreateVisual(PrimitiveType.Sphere, "Body", visual.transform, Vector3.zero, new Vector3(1.2f, 0.18f, 0.9f), Vector3.zero, material);
+            CreateVisual(PrimitiveType.Sphere, "Head", visual.transform, new Vector3(0f, 0f, 1f), new Vector3(0.55f, 0.14f, 0.7f), Vector3.zero, material);
+            CreateVisual(PrimitiveType.Cube, "FinLeft", visual.transform, new Vector3(-1.15f, 0f, -0.15f), new Vector3(1.5f, 0.06f, 0.6f), new Vector3(0f, -20f, 0f), material);
+            CreateVisual(PrimitiveType.Cube, "FinRight", visual.transform, new Vector3(1.15f, 0f, -0.15f), new Vector3(1.5f, 0.06f, 0.6f), new Vector3(0f, 20f, 0f), material);
+            CreateVisual(PrimitiveType.Cube, "Tail", visual.transform, new Vector3(0f, 0f, -1.4f), new Vector3(0.08f, 0.05f, 1.6f), Vector3.zero, material);
+        }
 
         return root;
     }

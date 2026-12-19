@@ -30,7 +30,7 @@ Modèle hybride :
 
 Le blockout (re-généré à chaque appel du menu, après suppression de l'ancien) :
 
-- **Créature** `SeaCreature` : root avec `Rigidbody` + `BoxCollider` + `SwimController`, silhouette en primitives (corps aplati, museau, ailerons balancés, queue) sans colliders visuels.
+- **Créature** `SeaCreature` : root avec `Rigidbody` + `BoxCollider` + `SwimController`. Si `Assets/Meshes/Avatar.fbx` existe, son instance (`AvatarModel`) est utilisée avec `SwimSecondaryMotion` ; sinon silhouette de primitives de secours (corps, museau, ailerons, queue).
 - **Environnement** `Greybox` : sol, piliers et rocher de hauteurs variées, arche à traverser, trois anneaux carrés (`GateA/B/C`) à différentes profondeurs et orientations (dont un horizontal à plonger), sphères flottantes de repère.
 - Caméra : `SwimCameraRig` en distance 7, hauteur 0.5.
 
@@ -59,6 +59,23 @@ Les paramètres sont exposés dans l'Inspector du `SwimController` et du `SwimCa
 
 Pour une créature "gracile" : `waterDrag` élevé, `swimAcceleration` faible, `turnSpeed` faible.
 Pour une créature "rapide" : `waterDrag` faible, `swimAcceleration` et `burstSpeed` élevés.
+
+## Secondary motion (tentacules / ailes)
+
+`SwimSecondaryMotion` (ajouté automatiquement sur la créature quand l'avatar FBX est présent) anime les bones en retard :
+
+- Détection automatique via le `SkinnedMeshRenderer` : les bones dont le nom suit `Préfixe_NNN` (ex. `TentacleRT_001`, `LargeWingL_003`) sont groupés par préfixe et triés par index. Préfixes détectés par défaut : `Tentacle`, `TinyWing`, `LargeWing` (modifiable dans `boneNamePrefixes`).
+- Chaque bone a un ressort (rigidité / amortissement) qui le fait traîner à l'opposé des accélérations et rotations du corps, avec un poids croissant vers la pointe.
+- Une ondulation idle en sinusoïde décale les bones le long de la chaîne pour l'effet méduse au ralenti.
+
+| Paramètre | Effet |
+|---|---|
+| `stiffness` / `damping` | Réactivité et amortissement du retard |
+| `maxLagAngle` | Angle de retard maximal |
+| `accelerationInfluence` / `angularInfluence` | Réaction aux accélérations linéaires / angulaires |
+| `waveAmplitude` / `waveSpeed` / `waveAxis` | Ondulation idle (axe local 0=X, 1=Y, 2=Z) |
+
+Pas d'`Animator` sur ces bones pour l'instant : le script écrit leurs rotations locales.
 
 ## Notes techniques
 
