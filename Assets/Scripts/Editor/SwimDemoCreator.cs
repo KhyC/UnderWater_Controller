@@ -6,6 +6,7 @@ public static class SwimDemoCreator
     private const float FloorY = -6f;
     private const string AvatarPath = "Assets/Meshes/Avatar.fbx";
     private const float AvatarScale = 1f;
+    private const float AvatarYawOffset = 180f;
 
     [MenuItem("Tools/Underwater Controller/Create Swimmer Demo")]
     private static void CreateSwimmerDemo()
@@ -79,7 +80,7 @@ public static class SwimDemoCreator
             avatar.name = "AvatarModel";
             avatar.transform.SetParent(visual.transform, false);
             avatar.transform.localPosition = Vector3.zero;
-            avatar.transform.localRotation = Quaternion.identity;
+            avatar.transform.localRotation = Quaternion.Euler(0f, AvatarYawOffset, 0f);
             avatar.transform.localScale = Vector3.one * AvatarScale;
             root.AddComponent<SwimSecondaryMotion>();
         }
