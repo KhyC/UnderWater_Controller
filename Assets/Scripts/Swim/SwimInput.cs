@@ -3,29 +3,43 @@ using UnityEngine.InputSystem;
 
 internal static class SwimInput
 {
-    public static Vector2 ReadSteering()
+    public static float ReadPitch()
     {
-        float x = 0f;
-        float y = 0f;
+        float value = 0f;
 
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {
-            if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) x -= 1f;
-            if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) x += 1f;
-            if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) y -= 1f;
-            if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) y += 1f;
+            if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) value += 1f;
+            if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) value -= 1f;
+        }
+
+        Gamepad gamepad = Gamepad.current;
+        if (gamepad != null) value += gamepad.leftStick.ReadValue().y;
+
+        return Mathf.Clamp(value, -1f, 1f);
+    }
+
+    public static float ReadRoll()
+    {
+        float value = 0f;
+
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null)
+        {
+            if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) value += 1f;
+            if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) value -= 1f;
         }
 
         Gamepad gamepad = Gamepad.current;
         if (gamepad != null)
         {
-            Vector2 stick = gamepad.leftStick.ReadValue();
-            x += stick.x;
-            y += stick.y;
+            value -= gamepad.leftStick.ReadValue().x;
+            if (gamepad.leftShoulder.isPressed) value += 1f;
+            if (gamepad.rightShoulder.isPressed) value -= 1f;
         }
 
-        return Vector2.ClampMagnitude(new Vector2(x, y), 1f);
+        return Mathf.Clamp(value, -1f, 1f);
     }
 
     public static float ReadThrottle()
@@ -52,27 +66,6 @@ internal static class SwimInput
         if (gamepad != null) value = Mathf.Max(value, gamepad.leftTrigger.ReadValue());
 
         return value;
-    }
-
-    public static float ReadRoll()
-    {
-        float value = 0f;
-
-        Keyboard keyboard = Keyboard.current;
-        if (keyboard != null)
-        {
-            if (keyboard.eKey.isPressed) value += 1f;
-            if (keyboard.qKey.isPressed) value -= 1f;
-        }
-
-        Gamepad gamepad = Gamepad.current;
-        if (gamepad != null)
-        {
-            if (gamepad.rightShoulder.isPressed) value += 1f;
-            if (gamepad.leftShoulder.isPressed) value -= 1f;
-        }
-
-        return Mathf.Clamp(value, -1f, 1f);
     }
 
     public static bool SprintHeld()
