@@ -62,20 +62,20 @@ Pour une créature "rapide" : `waterDrag` faible, `swimAcceleration` et `burstSp
 
 ## Secondary motion (tentacules / ailes)
 
-`SwimSecondaryMotion` (ajouté automatiquement sur la créature quand l'avatar FBX est présent) anime les bones en retard :
+`SwimSecondaryMotion` (ajouté automatiquement sur la créature quand l'avatar FBX est présent) fait traîner les bones avec du retard :
 
-- Détection automatique via le `SkinnedMeshRenderer` : les bones dont le nom suit `Préfixe_NNN` (ex. `TentacleRT_001`, `LargeWingL_003`) sont groupés par préfixe et triés par index. Préfixes détectés par défaut : `Tentacle`, `TinyWing`, `LargeWing` (modifiable dans `boneNamePrefixes`).
-- Chaque bone a un ressort (rigidité / amortissement) qui le fait traîner à l'opposé des accélérations et rotations du corps, avec un poids croissant vers la pointe.
-- Une ondulation idle en sinusoïde décale les bones le long de la chaîne pour l'effet méduse au ralenti.
+- Détection automatique via le `SkinnedMeshRenderer` : bones nommés `Préfixe_NNN` (ex. `TentacleRT_001`) groupés par préfixe et triés par index. Préfixes détectés par défaut : `Tentacle`, `TinyWing`, `LargeWing`.
+- Quand la créature nage, chaque chaîne pointe à l'opposé de la vitesse (traînée), avec un rattrapage lissé : plus on va vers la pointe, plus le retard est grand.
+- À l'arrêt, les bones reviennent doucement à leur pose de repos. Pas d'animation idle.
 
 | Paramètre | Effet |
 |---|---|
-| `stiffness` / `damping` | Réactivité et amortissement du retard |
-| `maxLagAngle` | Angle de retard maximal |
-| `accelerationInfluence` / `angularInfluence` | Réaction aux accélérations linéaires / angulaires |
-| `waveAmplitude` / `waveSpeed` / `waveAxis` | Ondulation idle (axe local 0=X, 1=Y, 2=Z) |
+| `followSpeed` | Vitesse de rattrapage globale (plus petit = plus de retard) |
+| `delayPerBone` | Retard additionnel par bone le long de la chaîne |
+| `maxAngle` | Déviation maximale d'une chaîne |
+| `speedThreshold` | Vitesse en dessous de laquelle les bones reviennent au repos |
 
-Pas d'`Animator` sur ces bones pour l'instant : le script écrit leurs rotations locales.
+Pas d'`Animator` sur ces bones : le script écrit leurs rotations locales.
 
 ## Notes techniques
 
