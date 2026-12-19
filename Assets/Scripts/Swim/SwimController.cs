@@ -7,27 +7,23 @@ public class SwimController : MonoBehaviour
     [SerializeField, Min(0f)] private float waterDrag = 1.2f;
     [SerializeField, Min(0f)] private float mainThrust = 5f;
     [SerializeField, Min(0f)] private float reverseThrust = 2.5f;
-    [SerializeField, Min(0f)] private float strafeThrust = 1.5f;
-    [SerializeField, Min(0f)] private float verticalThrust = 1.5f;
     [SerializeField, Min(0.1f)] private float maxSpeed = 6f;
     [SerializeField, Min(0f)] private float brakeDeceleration = 8f;
+    [SerializeField, Min(1f)] private float sprintMultiplier = 2f;
 
     [Header("Rotation")]
     [SerializeField, Min(1f)] private float pitchSpeed = 90f;
     [SerializeField, Min(1f)] private float yawSpeed = 90f;
     [SerializeField, Min(1f)] private float rollSpeed = 120f;
-    [SerializeField, Min(0.0001f)] private float mouseSensitivity = 0.15f;
     [SerializeField, Min(0.1f)] private float rotationResponse = 8f;
 
     private Rigidbody body;
     private Vector3 angularVelocity;
-    private Vector2 mouseDelta;
 
     private float throttle;
-    private float strafe;
-    private float vertical;
+    private float brake;
     private float rollInput;
-    private bool brakeHeld;
+    private bool sprintHeld;
 
     public float Speed => body != null ? body.linearVelocity.magnitude : 0f;
     public Vector3 Velocity => body != null ? body.linearVelocity : Vector3.zero;
@@ -51,18 +47,14 @@ public class SwimController : MonoBehaviour
         float dt = Time.deltaTime;
         if (dt <= 0f) return;
 
-        Vector2 move = SwimInput.ReadMove();
-        throttle = move.y;
-        strafe = move.x;
-        vertical = SwimInput.ReadVertical();
+        Vector2 steering = SwimInput.ReadSteering();
+        throttle = SwimInput.ReadThrottle();
+        brake = SwimInput.ReadBrake();
         rollInput = SwimInput.ReadRoll();
-        brakeHeld = SwimInput.BrakeHeld();
+        sprintHeld = SwimInput.SprintHeld();
 
-        Vector2 stick = SwimInput.ReadRightStick();
-        Vector2 mouse = SwimInput.ReadMouseDelta();
-
-        float pitchRate = -stick.y * pitchSpeed - mouse.y * mouseSensitivity / dt;
-        float yawRate = stick.x * yawSpeed + mouse.x * mouseSensitivity / dt;
+        float pitchRate = steering.y * pitchSpeed;
+        float yawRate = steering.x * yawSpeed;
         float rollRate = rollInput * rollSpeed;
 
         Vector3 targetAngular = Vector3.ClampMagnitude(new Vector3(pitchRate, yawRate, rollRate), 720f);
@@ -73,39 +65,35 @@ public class SwimController : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (brakeHeld)
-        {
-            ApplyBrake();
-        }
-        else
-        {
-            float mainForce = throttle >= 0f ? throttle * mainThrust : throttle * reverseThrust;
+        float dt = Time.fixedDeltaTime;
+        float sprintFactor = sprintHeld ? sprintMultiplier : 1f;
 
-            if (Mathf.Abs(mainForce) > 0.0001f)
-                body.AddForce(body.transform.forward * mainForce, ForceMode.Acceleration);
-            if (Mathf.Abs(strafe) > 0.0001f)
-                body.AddForce(body.transform.right * strafe * strafeThrust, ForceMode.Acceleration);
-            if (Mathf.Abs(vertical) > 0.0001f)
-                body.AddForce(body.transform.up * vertical * verticalThrust, ForceMode.Acceleration);
+        if (throttle > 0.01f)
+            body.AddForce(body.transform.forward * throttle * mainThrust * sprintFactor, ForceMode.Acceleration);
+
+        if (brake > 0.01f)
+        {
+            Vector3 velocity = body.linearVelocity;
+            float speed = velocity.magnitude;
+
+            if (speed > 0.05f)
+            {
+                float decel = Mathf.Min(brakeDeceleration * brake * dt, speed);
+                body.linearVelocity = velocity - velocity / speed * decel;
+            }
+            else if (throttle < 0.01f)
+            {
+                body.AddForce(body.transform.forward * (-brake * reverseThrust), ForceMode.Acceleration);
+            }
         }
 
-        ClampSpeed();
+        ClampSpeed(maxSpeed * sprintFactor);
     }
 
-    private void ApplyBrake()
+    private void ClampSpeed(float limit)
     {
         Vector3 velocity = body.linearVelocity;
         float speed = velocity.magnitude;
-        if (speed < 0.001f) return;
-
-        float decel = Mathf.Min(brakeDeceleration * Time.fixedDeltaTime, speed);
-        body.linearVelocity = velocity - velocity / speed * decel;
-    }
-
-    private void ClampSpeed()
-    {
-        Vector3 velocity = body.linearVelocity;
-        float speed = velocity.magnitude;
-        if (speed > maxSpeed) body.linearVelocity = velocity / speed * maxSpeed;
+        if (speed > limit) body.linearVelocity = velocity / speed * limit;
     }
 }

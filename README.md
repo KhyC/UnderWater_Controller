@@ -5,22 +5,22 @@ Prototype de controller de nage en troisième personne pour une créature marine
 Modèle **vaisseau spatial physiqué** hybride :
 
 - Propulsion sur `Rigidbody` (gravité off, traînée d'eau, inertie)
-- **Accélérateur** avant / reverse dans l'axe avant du corps
-- **Propulseurs latéraux et verticaux** en appoint, sur les axes locals du corps
-- **Frein** pour décélérer franchement
-- **Orientation pilotée** : pitch / yaw à la souris ou au stick droit, **roll** sur axes dédiés, avec inertie de rotation
-- Caméra chase derrière le corps, auto-alignement sur son orientation, FOV qui s'ouvre avec la vitesse
+- **Accélérateur** (gâchette droite) dans l'axe avant du corps
+- **Frein** (gâchette gauche) qui devient **recul** une fois à l'arrêt
+- **Sprint** maintenu (bouton sud) : multiplicateur de poussée et de vitesse max
+- **Orientation pilotée** : pitch / yaw au stick gauche, **roll** sur les shoulders, avec inertie de rotation
+- **Caméra** au stick droit / souris, auto-alignement sur l'orientation du corps quand on ne la bouge pas
 
 ## Contrôles
 
 | Action | clavier / souris | gamepad |
 |---|---|---|
-| Accélérateur avant / reverse | `W` / `S` (`Z` / `S` en AZERTY) ou flèches | stick gauche vertical |
-| Propulseurs latéraux | `A` / `D` ou flèches | stick gauche horizontal |
-| Propulseurs verticaux | `R` / `F` | dpad haut / bas |
-| Pitch / yaw | souris | stick droit |
-| Roll | `Q` / `E` | shoulders |
-| Frein | `Espace` ou `Ctrl` gauche | gâchette gauche |
+| Pitch (plonge / monte) + yaw (gauche / droite) | `WASD` (`ZQSD` en AZERTY) ou flèches | stick gauche |
+| Caméra | souris | stick droit |
+| Roll left / roll right | `E` / `Q` | right shoulder / left shoulder |
+| Accélérer | `Shift` gauche (maintenu) | right trigger |
+| Freiner / reculer à l'arrêt | `Ctrl` gauche (maintenu) | left trigger |
+| Sprint (maintenu) | `Espace` | bouton sud |
 
 ## Démarrage rapide
 
@@ -44,13 +44,12 @@ Installation manuelle équivalente :
 | Paramètre | Effet |
 |---|---|
 | `waterDrag` | Traînée de l'eau (linearDamping du Rigidbody) |
-| `mainThrust` / `reverseThrust` | Poussée de l'accélérateur avant / reverse |
-| `strafeThrust` / `verticalThrust` | Poussée des propulseurs d'appoint |
+| `mainThrust` / `reverseThrust` | Poussée de l'accélérateur / du recul |
+| `sprintMultiplier` | Multiplicateur de poussée et de vitesse max en sprint |
 | `maxSpeed` | Plafond de vitesse |
 | `brakeDeceleration` | Force de freinage |
 | `pitchSpeed` / `yawSpeed` / `rollSpeed` | Vitesse de rotation aux axes (degrés/seconde au stick à fond) |
-| `mouseSensitivity` | Sensibilité de la souris (degrés par pixel) |
-| `rotationResponse` | Inertie de la rotation (plus petit = plus de inertie) |
+| `rotationResponse` | Inertie de la rotation (plus petit = plus d'inertie) |
 | `followSharpness` | Retard de la caméra |
 | `autoAlignSpeed` / `autoAlignDelay` | Auto-alignement de la caméra sur l'orientation du corps |
 | `speedFovAdd` | Ouverture de FOV avec la vitesse |
@@ -66,5 +65,6 @@ Le script `SwimSecondaryMotion` (retard des tentacules / ailes) est présent dan
 
 - Écrit pour Unity 6 (`Rigidbody.linearVelocity`, `linearDamping`).
 - Le projet est configuré sur le **nouveau Input System** (`activeInputHandler: 1`) ; les entrées sont lues directement via `Keyboard` / `Mouse` / `Gamepad` dans `SwimInput.cs`, sans dépendance à l'asset `InputSystem_Actions`.
-- Les thrusts s'appliquent sur les axes locals du corps (avant, droite, haut).
+- La poussée s'applique sur l'axe avant du corps ; le recul utilise l'axe opposé une fois à l'arrêt.
 - La rotation est intégrée localement via `MoveRotation` avec `freezeRotation`, lissée pour donner de l'inertie.
+- La caméra est lue indépendamment (`SwimCameraRig`) : stick droit / souris.

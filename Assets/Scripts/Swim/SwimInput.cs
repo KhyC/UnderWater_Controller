@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 internal static class SwimInput
 {
-    public static Vector2 ReadMove()
+    public static Vector2 ReadSteering()
     {
         float x = 0f;
         float y = 0f;
@@ -28,25 +28,30 @@ internal static class SwimInput
         return Vector2.ClampMagnitude(new Vector2(x, y), 1f);
     }
 
-    public static float ReadVertical()
+    public static float ReadThrottle()
     {
         float value = 0f;
 
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null)
-        {
-            if (keyboard.rKey.isPressed) value += 1f;
-            if (keyboard.fKey.isPressed) value -= 1f;
-        }
+        if (keyboard != null && keyboard.leftShiftKey.isPressed) value = 1f;
 
         Gamepad gamepad = Gamepad.current;
-        if (gamepad != null)
-        {
-            if (gamepad.dpad.up.isPressed) value += 1f;
-            if (gamepad.dpad.down.isPressed) value -= 1f;
-        }
+        if (gamepad != null) value = Mathf.Max(value, gamepad.rightTrigger.ReadValue());
 
-        return Mathf.Clamp(value, -1f, 1f);
+        return value;
+    }
+
+    public static float ReadBrake()
+    {
+        float value = 0f;
+
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.leftCtrlKey.isPressed) value = 1f;
+
+        Gamepad gamepad = Gamepad.current;
+        if (gamepad != null) value = Mathf.Max(value, gamepad.leftTrigger.ReadValue());
+
+        return value;
     }
 
     public static float ReadRoll()
@@ -56,27 +61,26 @@ internal static class SwimInput
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {
-            if (keyboard.qKey.isPressed) value += 1f;
-            if (keyboard.eKey.isPressed) value -= 1f;
+            if (keyboard.eKey.isPressed) value += 1f;
+            if (keyboard.qKey.isPressed) value -= 1f;
         }
 
         Gamepad gamepad = Gamepad.current;
         if (gamepad != null)
         {
-            if (gamepad.leftShoulder.isPressed) value += 1f;
-            if (gamepad.rightShoulder.isPressed) value -= 1f;
+            if (gamepad.rightShoulder.isPressed) value += 1f;
+            if (gamepad.leftShoulder.isPressed) value -= 1f;
         }
 
         return Mathf.Clamp(value, -1f, 1f);
     }
 
-    public static bool BrakeHeld()
+    public static bool SprintHeld()
     {
         Keyboard keyboard = Keyboard.current;
         Gamepad gamepad = Gamepad.current;
-        bool keyboardBrake = keyboard != null && (keyboard.spaceKey.isPressed || keyboard.leftCtrlKey.isPressed);
-        bool gamepadBrake = gamepad != null && gamepad.leftTrigger.ReadValue() > 0.5f;
-        return keyboardBrake || gamepadBrake;
+        return (keyboard != null && keyboard.spaceKey.isPressed)
+            || (gamepad != null && gamepad.buttonSouth.isPressed);
     }
 
     public static Vector2 ReadMouseDelta()
