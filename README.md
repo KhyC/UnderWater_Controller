@@ -25,8 +25,14 @@ Modèle hybride :
 ## Démarrage rapide
 
 1. Ouvrir le projet avec Unity 6 (6000.3).
-2. Menu **Tools > Underwater Controller > Create Swimmer Demo** : crée une créature (capsule + Rigidbody + `SwimController`), branche la Main Camera avec `SwimCameraRig` et ajoute un sol de repère.
+2. Menu **Tools > Underwater Controller > Create Swimmer Demo** : génère le blockout de test et branche la caméra.
 3. Lancer la scène.
+
+Le blockout (re-généré à chaque appel du menu, après suppression de l'ancien) :
+
+- **Créature** `SeaCreature` : root avec `Rigidbody` + `BoxCollider` + `SwimController`, silhouette en primitives (corps aplati, museau, ailerons balancés, queue) sans colliders visuels.
+- **Environnement** `Greybox` : sol, piliers et rocher de hauteurs variées, arche à traverser, trois anneaux carrés (`GateA/B/C`) à différentes profondeurs et orientations (dont un horizontal à plonger), sphères flottantes de repère.
+- Caméra : `SwimCameraRig` en distance 7, hauteur 0.5.
 
 Installation manuelle équivalente :
 
