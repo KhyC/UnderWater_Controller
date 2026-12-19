@@ -48,7 +48,7 @@ public static class SwimDemoCreator
         GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
         floor.name = "Sea Floor";
         floor.transform.position = new Vector3(0f, -6f, 0f);
-        floor.transform.scale = new Vector3(4f, 1f, 4f);
+        floor.transform.localScale = new Vector3(4f, 1f, 4f);
         Undo.RegisterCreatedObjectUndo(floor, "Create Swimmer Demo");
 
         Selection.activeGameObject = creature;
