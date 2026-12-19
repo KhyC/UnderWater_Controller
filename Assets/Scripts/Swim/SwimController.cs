@@ -3,45 +3,31 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody))]
 public class SwimController : MonoBehaviour
 {
-    [Header("References")]
-    [SerializeField] private Transform cameraTransform;
-
-    [Header("Nage")]
+    [Header("Propulsion")]
     [SerializeField, Min(0f)] private float waterDrag = 1.2f;
-    [SerializeField, Min(0f)] private float swimAcceleration = 4f;
-    [SerializeField, Min(0f)] private float glideAcceleration = 0.8f;
-    [SerializeField, Min(0f)] private float glideSpeed = 1f;
+    [SerializeField, Min(0f)] private float mainThrust = 5f;
+    [SerializeField, Min(0f)] private float reverseThrust = 2.5f;
+    [SerializeField, Min(0f)] private float strafeThrust = 1.5f;
+    [SerializeField, Min(0f)] private float verticalThrust = 1.5f;
     [SerializeField, Min(0.1f)] private float maxSpeed = 6f;
     [SerializeField, Min(0f)] private float brakeDeceleration = 8f;
 
-    [Header("Battement")]
-    [SerializeField, Min(0f)] private float burstSpeed = 4f;
-    [SerializeField, Min(0.05f)] private float burstCooldown = 0.8f;
-
-    [Header("Orientation")]
-    [SerializeField, Min(0.1f)] private float turnSpeed = 5f;
-    [SerializeField, Min(0f)] private float orientationSpeedThreshold = 0.3f;
-
-    [Header("Cabriole")]
-    [SerializeField, Min(0.1f)] private float flipDuration = 0.7f;
-    [SerializeField, Min(0f)] private float flipImpulse = 3f;
-    [SerializeField, Min(0.05f)] private float doubleTapDelay = 0.3f;
+    [Header("Rotation")]
+    [SerializeField, Min(1f)] private float pitchSpeed = 90f;
+    [SerializeField, Min(1f)] private float yawSpeed = 90f;
+    [SerializeField, Min(1f)] private float rollSpeed = 120f;
+    [SerializeField, Min(0.0001f)] private float mouseSensitivity = 0.15f;
+    [SerializeField, Min(0.1f)] private float rotationResponse = 8f;
 
     private Rigidbody body;
-    private Vector2 moveInput;
-    private bool burstRequested;
-    private bool flipRequested;
-    private int flipDirection;
-    private bool brakeHeld;
-    private float burstReadyAt;
-    private int lastTappedDirection;
-    private float lastTapTime = -10f;
+    private Vector3 angularVelocity;
+    private Vector2 mouseDelta;
 
-    private bool isFlipping;
-    private float flipElapsed;
-    private Quaternion flipStartRotation;
-    private Vector3 flipLocalAxis;
-    private float flipAngleSign = 1f;
+    private float throttle;
+    private float strafe;
+    private float vertical;
+    private float rollInput;
+    private bool brakeHeld;
 
     public float Speed => body != null ? body.linearVelocity.magnitude : 0f;
     public Vector3 Velocity => body != null ? body.linearVelocity : Vector3.zero;
@@ -62,81 +48,48 @@ public class SwimController : MonoBehaviour
 
     private void Update()
     {
-        moveInput = SwimInput.ReadMove();
+        float dt = Time.deltaTime;
+        if (dt <= 0f) return;
+
+        Vector2 move = SwimInput.ReadMove();
+        throttle = move.y;
+        strafe = move.x;
+        vertical = SwimInput.ReadVertical();
+        rollInput = SwimInput.ReadRoll();
         brakeHeld = SwimInput.BrakeHeld();
 
-        if (SwimInput.BurstPressed()) burstRequested = true;
+        Vector2 stick = SwimInput.ReadRightStick();
+        Vector2 mouse = SwimInput.ReadMouseDelta();
 
-        if (SwimInput.FlipPressed())
-        {
-            flipRequested = true;
-            flipDirection = 0;
-        }
+        float pitchRate = -stick.y * pitchSpeed - mouse.y * mouseSensitivity / dt;
+        float yawRate = stick.x * yawSpeed + mouse.x * mouseSensitivity / dt;
+        float rollRate = rollInput * rollSpeed;
 
-        int tapped = SwimInput.DoubleTappedDirection();
-        if (tapped != 0)
-        {
-            if (tapped == lastTappedDirection && Time.time - lastTapTime <= doubleTapDelay)
-            {
-                flipRequested = true;
-                flipDirection = tapped;
-                lastTapTime = -10f;
-            }
-            else
-            {
-                lastTappedDirection = tapped;
-                lastTapTime = Time.time;
-            }
-        }
+        Vector3 targetAngular = Vector3.ClampMagnitude(new Vector3(pitchRate, yawRate, rollRate), 720f);
+        angularVelocity = Vector3.Lerp(angularVelocity, targetAngular, 1f - Mathf.Exp(-rotationResponse * dt));
+
+        body.MoveRotation(body.rotation * Quaternion.Euler(angularVelocity * dt));
     }
 
     private void FixedUpdate()
     {
-        Vector3 intent = ComputeIntent();
-
-        if (burstRequested)
+        if (brakeHeld)
         {
-            burstRequested = false;
-            TryBurst(intent);
+            ApplyBrake();
         }
-
-        if (flipRequested)
+        else
         {
-            flipRequested = false;
-            TryStartFlip(intent);
+            float mainForce = throttle >= 0f ? throttle * mainThrust : throttle * reverseThrust;
+
+            if (Mathf.Abs(mainForce) > 0.0001f)
+                body.AddForce(body.transform.forward * mainForce, ForceMode.Acceleration);
+            if (Mathf.Abs(strafe) > 0.0001f)
+                body.AddForce(body.transform.right * strafe * strafeThrust, ForceMode.Acceleration);
+            if (Mathf.Abs(vertical) > 0.0001f)
+                body.AddForce(body.transform.up * vertical * verticalThrust, ForceMode.Acceleration);
         }
-
-        if (isFlipping) UpdateFlip();
-
-        if (brakeHeld) ApplyBrake();
-        else if (intent.sqrMagnitude > 0.0001f) body.AddForce(intent * swimAcceleration, ForceMode.Acceleration);
-        else ApplyGlide();
 
         ClampSpeed();
-
-        if (!isFlipping) UpdateOrientation(intent);
-    }
-
-    private Vector3 ComputeIntent()
-    {
-        if (moveInput.sqrMagnitude < 0.0001f) return Vector3.zero;
-
-        Transform cam = cameraTransform;
-        if (cam == null && Camera.main != null) cam = Camera.main.transform;
-        if (cam == null) return Vector3.zero;
-
-        Vector3 direction = cam.forward * moveInput.y + cam.right * moveInput.x;
-        return direction.sqrMagnitude > 1f ? direction.normalized : direction;
-    }
-
-    private void ApplyGlide()
-    {
-        Vector3 velocity = body.linearVelocity;
-        float speed = velocity.magnitude;
-        if (speed >= glideSpeed) return;
-
-        Vector3 direction = speed > orientationSpeedThreshold ? velocity.normalized : transform.forward;
-        body.AddForce(direction * glideAcceleration, ForceMode.Acceleration);
     }
 
     private void ApplyBrake()
@@ -149,71 +102,10 @@ public class SwimController : MonoBehaviour
         body.linearVelocity = velocity - velocity / speed * decel;
     }
 
-    private void TryBurst(Vector3 intent)
-    {
-        if (Time.time < burstReadyAt) return;
-        burstReadyAt = Time.time + burstCooldown;
-
-        Vector3 direction = intent.sqrMagnitude > 0.0001f ? intent.normalized : transform.forward;
-        body.AddForce(direction * burstSpeed, ForceMode.VelocityChange);
-    }
-
     private void ClampSpeed()
     {
         Vector3 velocity = body.linearVelocity;
         float speed = velocity.magnitude;
         if (speed > maxSpeed) body.linearVelocity = velocity / speed * maxSpeed;
-    }
-
-    private void UpdateOrientation(Vector3 intent)
-    {
-        Vector3 velocity = body.linearVelocity;
-        Vector3 direction = Vector3.zero;
-
-        if (velocity.magnitude > orientationSpeedThreshold) direction = velocity.normalized;
-        else if (intent.sqrMagnitude > 0.0001f) direction = intent.normalized;
-
-        if (direction == Vector3.zero) return;
-
-        Vector3 up = Mathf.Abs(Vector3.Dot(direction, Vector3.up)) > 0.99f ? Vector3.forward : Vector3.up;
-        Quaternion target = Quaternion.LookRotation(direction, up);
-        float t = 1f - Mathf.Exp(-turnSpeed * Time.fixedDeltaTime);
-        body.MoveRotation(Quaternion.Slerp(body.rotation, target, t));
-    }
-
-    private void TryStartFlip(Vector3 intent)
-    {
-        if (isFlipping) return;
-
-        int direction = flipDirection;
-        if (direction == 0)
-        {
-            if (moveInput.sqrMagnitude > 0.0001f && Mathf.Abs(moveInput.x) > Mathf.Abs(moveInput.y))
-                direction = moveInput.x > 0f ? 4 : 3;
-            else if (moveInput.sqrMagnitude > 0.0001f)
-                direction = moveInput.y > 0f ? 1 : 2;
-            else
-                direction = 1;
-        }
-
-        flipLocalAxis = direction >= 3 ? Vector3.forward : Vector3.right;
-        flipAngleSign = direction == 2 || direction == 3 ? -1f : 1f;
-
-        isFlipping = true;
-        flipElapsed = 0f;
-        flipStartRotation = body.rotation;
-
-        Vector3 impulseDirection = intent.sqrMagnitude > 0.0001f ? intent.normalized : transform.forward;
-        body.AddForce(impulseDirection * flipImpulse, ForceMode.VelocityChange);
-    }
-
-    private void UpdateFlip()
-    {
-        flipElapsed += Time.fixedDeltaTime;
-        float t = Mathf.Clamp01(flipElapsed / flipDuration);
-        Quaternion offset = Quaternion.AngleAxis(360f * flipAngleSign * t, flipLocalAxis);
-        body.MoveRotation(flipStartRotation * offset);
-
-        if (t >= 1f) isFlipping = false;
     }
 }

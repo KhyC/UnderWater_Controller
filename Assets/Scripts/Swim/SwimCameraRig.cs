@@ -70,11 +70,14 @@ public class SwimCameraRig : MonoBehaviour
         if (looked) lastLookTime = Time.time;
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
 
-        if (swimmer != null && !looked && Time.time - lastLookTime > autoAlignDelay && swimmer.Speed > 0.5f)
+        if (swimmer != null && !looked && Time.time - lastLookTime > autoAlignDelay)
         {
-            Vector3 velocity = swimmer.Velocity;
-            float targetYaw = Mathf.Atan2(velocity.x, velocity.z) * Mathf.Rad2Deg;
-            yaw = Mathf.LerpAngle(yaw, targetYaw, 1f - Mathf.Exp(-autoAlignSpeed * dt));
+            Vector3 forward = swimmer.transform.forward;
+            float targetYaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
+            float targetPitch = -Mathf.Asin(Mathf.Clamp(forward.y, -1f, 1f)) * Mathf.Rad2Deg;
+            float t = 1f - Mathf.Exp(-autoAlignSpeed * dt);
+            yaw = Mathf.LerpAngle(yaw, targetYaw, t);
+            pitch = Mathf.Lerp(pitch, targetPitch, t);
         }
     }
 

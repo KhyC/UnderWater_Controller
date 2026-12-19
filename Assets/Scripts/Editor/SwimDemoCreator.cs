@@ -82,7 +82,6 @@ public static class SwimDemoCreator
             avatar.transform.localPosition = Vector3.zero;
             avatar.transform.localRotation = Quaternion.Euler(0f, AvatarYawOffset, 0f);
             avatar.transform.localScale = Vector3.one * AvatarScale;
-            root.AddComponent<SwimSecondaryMotion>();
         }
         else
         {
