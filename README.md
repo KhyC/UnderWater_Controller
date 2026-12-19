@@ -10,6 +10,7 @@ Modèle **nage directe et fluide**, inspirée d'ABZU et de la locomotion d'une r
 - **Glisse** naturelle au relâchement des commandes
 - **Pas de yaw manuel** : tourner émerge du **mix roll + pitch** — on se penche et on plonge/remonte pour tourner, comme une raie manta
 - **Sprint** maintenu (bouton sud) : multiplicateur de vitesse
+- **Assistance caméra** : pendant la nage, la direction caméra peut orienter l'avatar, avec une influence qui **diminue avec la vitesse** (à haute vitesse, l'inertie domine)
 - Caméra au stick droit / souris, auto-alignement sur l'orientation du corps, FOV avec la vitesse
 
 ## Contrôles
@@ -49,6 +50,9 @@ Le blockout (re-généré à chaque appel du menu, après suppression de l'ancie
 | `brakeResponse` | Réactivité du frein |
 | `pitchSpeed` / `rollSpeed` | Vitesse de rotation aux axes (degrés/seconde au stick à fond) |
 | `rotationResponse` | Inertie de la rotation |
+| `cameraSteerStrength` | Influence maximale de la caméra sur la direction (0 = désactivé) |
+| `cameraSteerSpeed` | Vitesse d'alignement caméra (degrés/seconde à influence maximale) |
+| `cameraSteerFullSpeed` | Vitesse à partir de laquelle la caméra n'influence plus la direction |
 | `followSharpness` | Retard de la caméra |
 | `autoAlignSpeed` / `autoAlignDelay` | Auto-alignement de la caméra sur l'orientation du corps |
 | `speedFovAdd` | Ouverture de FOV avec la vitesse |

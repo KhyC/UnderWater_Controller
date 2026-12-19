@@ -16,6 +16,12 @@ public class SwimController : MonoBehaviour
     [SerializeField, Min(1f)] private float rollSpeed = 120f;
     [SerializeField, Min(0.1f)] private float rotationResponse = 8f;
 
+    [Header("Assistance caméra")]
+    [SerializeField] private Transform cameraTransform;
+    [SerializeField, Range(0f, 1f)] private float cameraSteerStrength = 1f;
+    [SerializeField, Min(1f)] private float cameraSteerSpeed = 120f;
+    [SerializeField, Min(0.1f)] private float cameraSteerFullSpeed = 3f;
+
     private Rigidbody body;
     private Vector3 angularVelocity;
 
@@ -52,6 +58,28 @@ public class SwimController : MonoBehaviour
         angularVelocity = Vector3.Lerp(angularVelocity, targetAngular, 1f - Mathf.Exp(-rotationResponse * dt));
 
         body.MoveRotation(body.rotation * Quaternion.Euler(angularVelocity * dt));
+
+        ApplyCameraSteer(dt);
+    }
+
+    private void ApplyCameraSteer(float dt)
+    {
+        if (throttle < 0.01f || cameraSteerStrength <= 0f) return;
+
+        Transform cam = cameraTransform;
+        if (cam == null && Camera.main != null) cam = Camera.main.transform;
+        if (cam == null) return;
+
+        float speedFactor = Mathf.Clamp01(Speed / cameraSteerFullSpeed);
+        float influence = cameraSteerStrength * (1f - speedFactor);
+        if (influence < 0.001f) return;
+
+        Quaternion delta = Quaternion.FromToRotation(body.transform.forward, cam.forward);
+        delta.ToAngleAxis(out float angle, out Vector3 axis);
+        if (angle < 0.01f) return;
+
+        float step = Mathf.Min(angle, cameraSteerSpeed * influence * dt);
+        body.MoveRotation(Quaternion.AngleAxis(step, axis) * body.rotation);
     }
 
     private void FixedUpdate()
