@@ -71,7 +71,7 @@ public static class SwimDemoCreator
         visual.transform.SetParent(root.transform, false);
 
         CreateVisual(PrimitiveType.Sphere, "Body", visual.transform, Vector3.zero, new Vector3(1.2f, 0.18f, 0.9f), Vector3.zero, material);
-        CreateVisual(PrimitiveType.Cone, "Head", visual.transform, new Vector3(0f, 0f, 1f), new Vector3(0.5f, 0.8f, 0.5f), new Vector3(90f, 0f, 0f), material);
+        CreateVisual(PrimitiveType.Sphere, "Head", visual.transform, new Vector3(0f, 0f, 1f), new Vector3(0.55f, 0.14f, 0.7f), Vector3.zero, material);
         CreateVisual(PrimitiveType.Cube, "FinLeft", visual.transform, new Vector3(-1.15f, 0f, -0.15f), new Vector3(1.5f, 0.06f, 0.6f), new Vector3(0f, -20f, 0f), material);
         CreateVisual(PrimitiveType.Cube, "FinRight", visual.transform, new Vector3(1.15f, 0f, -0.15f), new Vector3(1.5f, 0.06f, 0.6f), new Vector3(0f, 20f, 0f), material);
         CreateVisual(PrimitiveType.Cube, "Tail", visual.transform, new Vector3(0f, 0f, -1.4f), new Vector3(0.08f, 0.05f, 1.6f), Vector3.zero, material);
