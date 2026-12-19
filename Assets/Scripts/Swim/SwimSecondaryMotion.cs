@@ -85,13 +85,14 @@ public class SwimSecondaryMotion : MonoBehaviour
             };
 
             int count = pair.Value.Count;
+            float weightSum = count * (count + 1) / 2f;
             for (int i = 0; i < count; i++)
             {
                 chain.bones.Add(new BoneState
                 {
                     bone = pair.Value[i].bone,
                     restLocalRotation = pair.Value[i].bone.localRotation,
-                    weight = (i + 1f) / count,
+                    weight = (i + 1f) / weightSum,
                     followRate = followSpeed / (1f + delayPerBone * i)
                 });
             }

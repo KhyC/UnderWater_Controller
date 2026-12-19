@@ -72,7 +72,7 @@ Pour une créature "rapide" : `waterDrag` faible, `swimAcceleration` et `burstSp
 |---|---|
 | `followSpeed` | Vitesse de rattrapage globale (plus petit = plus de retard) |
 | `delayPerBone` | Retard additionnel par bone le long de la chaîne |
-| `maxAngle` | Déviation maximale d'une chaîne |
+| `maxAngle` | Déviation totale d'une chaîne, répartie sur ses bones |
 | `speedThreshold` | Vitesse en dessous de laquelle les bones reviennent au repos |
 
 Pas d'`Animator` sur ces bones : le script écrit leurs rotations locales.
