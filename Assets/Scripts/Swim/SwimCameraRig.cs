@@ -65,6 +65,9 @@ public class SwimCameraRig : MonoBehaviour
     private float lastLookTime = -10f;
     private float currentFov;
     private float cameraRollAngle;
+    private Quaternion baseRotation;
+    private float previousAvatarRoll;
+    private bool hasPreviousAvatarRoll;
 
     private void Awake()
     {
@@ -78,6 +81,7 @@ public class SwimCameraRig : MonoBehaviour
         }
 
         transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+        baseRotation = transform.rotation;
     }
 
     private void Update()
@@ -122,6 +126,14 @@ public class SwimCameraRig : MonoBehaviour
 
         if (followAvatarRoll && target != null && TryGetAvatarRoll(out float avatarRoll))
         {
+            if (hasPreviousAvatarRoll)
+            {
+                while (avatarRoll - previousAvatarRoll > 180f) avatarRoll -= 360f;
+                while (avatarRoll - previousAvatarRoll < -180f) avatarRoll += 360f;
+            }
+            previousAvatarRoll = avatarRoll;
+            hasPreviousAvatarRoll = true;
+
             bool barrelRoll = swimmer != null && swimmer.IsFlipping && !swimmer.IsVerticalFlip;
 
             if (!(ignoreBarrelRoll && barrelRoll))
@@ -132,6 +144,10 @@ public class SwimCameraRig : MonoBehaviour
                 followFactor = followFactor * followFactor * (3f - 2f * followFactor);
 
                 targetRoll = avatarRoll * rollFollowStrength * followFactor;
+
+                while (targetRoll - cameraRollAngle > 180f) targetRoll -= 360f;
+                while (targetRoll - cameraRollAngle < -180f) targetRoll += 360f;
+
                 sharpness = absRoll > rollFollowMaxAngle ? rollFollowCatchUpSharpness : rollFollowSharpness;
             }
         }
@@ -183,17 +199,19 @@ public class SwimCameraRig : MonoBehaviour
         Vector3 toFocus = focus - transform.position;
         if (toFocus.sqrMagnitude > 0.0001f)
         {
+            Quaternion baseLook = Quaternion.LookRotation(toFocus);
+            float rt = 1f - Mathf.Exp(-rotationSharpness * Time.deltaTime);
+            baseRotation = Quaternion.Slerp(baseRotation, baseLook, rt);
+
             UpdateRollFollow();
 
-            Quaternion look = Quaternion.LookRotation(toFocus);
+            Quaternion finalRotation = baseRotation;
             if (Mathf.Abs(cameraRollAngle) > 0.01f)
             {
-                Vector3 camForward = look * Vector3.forward;
-                look = Quaternion.AngleAxis(cameraRollAngle, camForward) * look;
+                Vector3 camForward = baseRotation * Vector3.forward;
+                finalRotation = Quaternion.AngleAxis(cameraRollAngle, camForward) * baseRotation;
             }
-
-            float rt = 1f - Mathf.Exp(-rotationSharpness * Time.deltaTime);
-            transform.rotation = Quaternion.Slerp(transform.rotation, look, rt);
+            transform.rotation = finalRotation;
         }
 
         float targetFov = baseFov;
