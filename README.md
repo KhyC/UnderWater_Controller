@@ -11,6 +11,7 @@ Modèle **nage directe et fluide**, inspirée d'ABZU et de la locomotion d'une r
 - **Pas de yaw manuel** : tourner émerge du **mix roll + pitch** — on se penche et on plonge/remonte pour tourner, comme une raie manta
 - **Sprint** maintenu (bouton sud) : multiplicateur de vitesse
 - **Assistance caméra** : pendant la nage, la direction caméra peut orienter l'avatar, avec une influence qui **diminue avec la vitesse** (à haute vitesse, l'inertie domine)
+- **Roll limité** à `maxRollAngle` (défaut 90°) ; les **figures** sont déclenchées par des flicks rapides :
 - Caméra au stick droit / souris, auto-alignement sur l'orientation du corps, FOV avec la vitesse
 
 ## Contrôles
@@ -25,6 +26,13 @@ Modèle **nage directe et fluide**, inspirée d'ABZU et de la locomotion d'une r
 | Sprint (maintenu) | `Espace` | bouton sud |
 
 **Tourner** : maintiens un roll (pencher) et un pitch (plonger ou remonter) ensemble — la trajectoire se courbe comme celle d'une raie manta.
+
+**Figures (gestes rapides)** :
+- **Barrel roll** : flick roll gauche puis roll droite très rapidement (ou l'inverse)
+- **Looping** : flick pitch avant puis arrière très rapidement (ou l'inverse)
+- La direction de la figure suit le **second** flick ; la trajectoire de nage est conservée pendant la figure
+- Fenêtre entre les deux flicks : `flipGestureDelay` (défaut 0.25 s), durée de la figure : `flipDuration` (défaut 0.6 s)
+- Le roll est bridé à `maxRollAngle` en dehors des figures (et quasi vertical)
 
 ## Démarrage rapide
 
@@ -53,6 +61,9 @@ Le blockout (re-généré à chaque appel du menu, après suppression de l'ancie
 | `cameraSteerStrength` | Influence maximale de la caméra sur la direction (0 = désactivé) |
 | `cameraSteerSpeed` | Vitesse d'alignement caméra (degrés/seconde à influence maximale) |
 | `cameraSteerFullSpeed` | Vitesse à partir de laquelle la caméra n'influence plus la direction |
+| `maxRollAngle` | Angle de roll maximal hors figures (défaut 90°, 0 = illimité) |
+| `flipGestureDelay` | Fenêtre max entre les deux flicks d'une figure |
+| `flipDuration` | Durée d'un barrel roll / looping |
 | `followSharpness` | Retard de la caméra |
 | `autoAlignSpeed` / `autoAlignDelay` | Auto-alignement de la caméra sur l'orientation du corps |
 | `speedFovAdd` | Ouverture de FOV avec la vitesse |
