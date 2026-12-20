@@ -34,6 +34,7 @@ public class SwimSecondaryMotion : MonoBehaviour
         public float weight;
         public float followRate;
         public Quaternion deviation = Quaternion.identity;
+        public Quaternion parentRotationSmooth = Quaternion.identity;
     }
 
     private class ChainState
@@ -111,7 +112,8 @@ public class SwimSecondaryMotion : MonoBehaviour
                     restLocalRotation = bone.localRotation,
                     restDirection = restDirection,
                     weight = (i + 1f) / count,
-                    followRate = followSpeed / (1f + delayPerBone * i)
+                    followRate = followSpeed / (1f + delayPerBone * i),
+                    parentRotationSmooth = bone.parent != null ? bone.parent.rotation : Quaternion.identity
                 });
             }
             chains.Add(chain);
@@ -142,9 +144,11 @@ public class SwimSecondaryMotion : MonoBehaviour
             {
                 Transform parent = state.bone.parent;
                 Quaternion parentRotation = parent != null ? parent.rotation : Quaternion.identity;
+                float t = 1f - Mathf.Exp(-state.followRate * dt);
+                state.parentRotationSmooth = Quaternion.Slerp(state.parentRotationSmooth, parentRotation, t);
 
-                Vector3 restWorldDirection = parentRotation * state.restDirection;
-                Quaternion delta = Quaternion.identity;
+                Vector3 restWorldDirection = state.parentRotationSmooth * state.restDirection;
+                Vector3 desiredWorldDirection = restWorldDirection;
 
                 if (moving)
                 {
@@ -154,12 +158,12 @@ public class SwimSecondaryMotion : MonoBehaviour
 
                     float weight = strength * state.weight;
                     Quaternion deltaWorld = Quaternion.Slerp(Quaternion.identity, toTrail, weight);
-                    Vector3 desiredWorldDirection = deltaWorld * restWorldDirection;
-                    Vector3 desiredLocalDirection = Quaternion.Inverse(parentRotation) * desiredWorldDirection;
-                    delta = Quaternion.FromToRotation(state.restDirection, desiredLocalDirection);
+                    desiredWorldDirection = deltaWorld * restWorldDirection;
                 }
 
-                float t = 1f - Mathf.Exp(-state.followRate * dt);
+                Vector3 desiredLocalDirection = Quaternion.Inverse(parentRotation) * desiredWorldDirection;
+                Quaternion delta = Quaternion.FromToRotation(state.restDirection, desiredLocalDirection);
+
                 state.deviation = Quaternion.Slerp(state.deviation, delta, t);
                 state.bone.localRotation = state.restLocalRotation * state.deviation;
             }

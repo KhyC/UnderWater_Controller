@@ -123,7 +123,7 @@ Squelette vérifié dans le FBX :
 - Spine2 → `TinyWingR/L` (5 bones), Armature → `LargeWingR/L` (5 bones), Armature → Neck → Head
 - Les bones pointent le long de leur **axe local +Y** vers l'enfant ; la tête de l'avatar pointe vers **-Z** du FBX (d'où `AvatarYawOffset = 180` dans la démo)
 
-Approche : pour chaque bone, une **direction monde cible** blend sa direction de repos avec la direction opposée à la vitesse de l'avatar. Le delta local est lissé avec un retard croissant vers la pointe. Les cibles monde évitent l'enroulement en spirale des rotations locales cumulées.
+Approche : pour chaque bone, une **direction monde cible** blend sa direction de repos avec la direction opposée à la vitesse de l'avatar. Le delta local est lissé avec un retard croissant vers la pointe. Les cibles monde évitent l'enroulement en spirale des rotations locales cumulées. Le **repère parent de chaque bone est lui aussi lissé** : les rotations de l'avatar (roll compris) produisent donc un retard de traînée, pas seulement la vitesse linéaire.
 
 | Paramètre | Effet |
 |---|---|
