@@ -18,11 +18,14 @@ public class SwimController : MonoBehaviour
 
     [Header("Assistance caméra")]
     [SerializeField] private Transform cameraTransform;
+    [SerializeField] private bool enableCameraAssist = true;
     [SerializeField, Range(0f, 1f)] private float cameraSteerStrength = 1f;
     [SerializeField, Min(1f)] private float cameraSteerSpeed = 120f;
     [SerializeField, Min(0.1f)] private float cameraSteerFullSpeed = 3f;
 
     [Header("Assistance environnement")]
+    [SerializeField] private bool enableWallAvoid = true;
+    [SerializeField] private bool enableHoleGuidance = true;
     [SerializeField] private LayerMask envMask = ~0;
     [SerializeField, Min(0.1f)] private float envSenseDistance = 4f;
     [SerializeField, Min(0.1f)] private float envAvoidDistance = 2.5f;
@@ -32,8 +35,12 @@ public class SwimController : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float envHoleStrength = 0.6f;
     [SerializeField, Min(0.1f)] private float envClosingSpeedRef = 3f;
     [SerializeField, Min(1f)] private float envSteerSpeed = 90f;
+    [SerializeField, Min(0.1f)] private float envSmooth = 5f;
 
     [Header("Limites & figures")]
+    [SerializeField] private bool enableFlipGestures = true;
+    [SerializeField] private bool enableRollClamp = true;
+    [SerializeField] private bool enableRollAutoLevel = true;
     [SerializeField, Min(0f)] private float maxRollAngle = 90f;
     [SerializeField, Min(0.05f)] private float flipGestureDelay = 0.25f;
     [SerializeField, Min(0.1f)] private float flipDuration = 0.6f;
@@ -111,13 +118,15 @@ public class SwimController : MonoBehaviour
             new Vector3(pitchInput * pitchSpeed, 0f, rollInput * rollSpeed), 720f);
         angularVelocity = Vector3.Lerp(angularVelocity, targetAngular, 1f - Mathf.Exp(-rotationResponse * dt));
 
-        body.MoveRotation(body.rotation * Quaternion.Euler(angularVelocity * dt));
+        Quaternion rotation = body.rotation * Quaternion.Euler(angularVelocity * dt);
 
-        SenseEnvironment();
-        ApplyCameraSteer(dt);
-        ApplyEnvironmentSteer(dt);
-        ClampRoll();
-        AutoLevelRoll(dt);
+        SenseEnvironment(dt);
+        ApplyCameraSteer(dt, ref rotation);
+        ApplyEnvironmentSteer(dt, ref rotation);
+        ClampRoll(ref rotation);
+        AutoLevelRoll(dt, ref rotation);
+
+        body.MoveRotation(rotation);
     }
 
     private void FixedUpdate()
@@ -167,9 +176,9 @@ public class SwimController : MonoBehaviour
         }
     }
 
-    private void ApplyCameraSteer(float dt)
+    private void ApplyCameraSteer(float dt, ref Quaternion rotation)
     {
-        if (throttle < 0.01f || cameraSteerStrength <= 0f) return;
+        if (!enableCameraAssist || throttle < 0.01f || cameraSteerStrength <= 0f) return;
 
         Transform cam = cameraTransform;
         if (cam == null && Camera.main != null) cam = Camera.main.transform;
@@ -179,100 +188,125 @@ public class SwimController : MonoBehaviour
         float influence = cameraSteerStrength * (1f - speedFactor);
         if (influence < 0.001f) return;
 
-        Quaternion delta = Quaternion.FromToRotation(body.transform.forward, cam.forward);
+        Quaternion delta = Quaternion.FromToRotation(rotation * Vector3.forward, cam.forward);
         delta.ToAngleAxis(out float angle, out Vector3 axis);
         if (angle < 0.01f) return;
 
         float step = Mathf.Min(angle, cameraSteerSpeed * influence * dt);
-        body.MoveRotation(Quaternion.AngleAxis(step, axis) * body.rotation);
+        rotation = Quaternion.AngleAxis(step, axis) * rotation;
     }
 
-    private void SenseEnvironment()
+    private void SenseEnvironment(float dt)
     {
-        avoidActive = false;
-        avoidWeight = 0f;
-        holeActive = false;
-        holeWeight = 0f;
+        float targetAvoidWeight = 0f;
+        float targetHoleWeight = 0f;
+        Vector3 targetAvoidDirection = avoidDirection;
+        Vector3 targetAvoidNormal = avoidNormal;
+        Vector3 targetHoleDirection = holeDirection;
 
-        if (throttle < 0.01f && Speed < 0.2f) return;
+        bool sensing = (enableWallAvoid || enableHoleGuidance) && (throttle > 0.01f || Speed > 0.2f);
 
-        Vector3 f = body.transform.forward;
-        Vector3 r = body.transform.right;
-        Vector3 u = body.transform.up;
-        Vector3 origin = body.transform.position;
-
-        float nearest = float.MaxValue;
-        RaycastHit nearestHit = default;
-        bool anyBlocked = false;
-        Vector3 freeSum = Vector3.zero;
-        int freeCount = 0;
-        int total = 0;
-
-        for (int x = -1; x <= 1; x++)
+        if (sensing)
         {
-            for (int y = -1; y <= 1; y++)
-            {
-                Vector3 dir = (f + r * (x * envCone) + u * (y * envCone)).normalized;
-                total++;
+            Vector3 f = body.transform.forward;
+            Vector3 r = body.transform.right;
+            Vector3 u = body.transform.up;
+            Vector3 origin = body.transform.position;
 
-                if (CastFree(origin, dir, envSenseDistance, out RaycastHit hit))
+            float nearest = float.MaxValue;
+            RaycastHit nearestHit = default;
+            bool anyBlocked = false;
+            Vector3 freeSum = Vector3.zero;
+            int freeCount = 0;
+            int total = 0;
+
+            for (int x = -1; x <= 1; x++)
+            {
+                for (int y = -1; y <= 1; y++)
                 {
-                    anyBlocked = true;
-                    if (hit.distance < nearest)
+                    Vector3 dir = (f + r * (x * envCone) + u * (y * envCone)).normalized;
+                    total++;
+
+                    if (CastFree(origin, dir, envSenseDistance, out RaycastHit hit))
                     {
-                        nearest = hit.distance;
-                        nearestHit = hit;
+                        anyBlocked = true;
+                        if (hit.distance < nearest)
+                        {
+                            nearest = hit.distance;
+                            nearestHit = hit;
+                        }
+                    }
+                    else
+                    {
+                        freeSum += dir;
+                        freeCount++;
                     }
                 }
-                else
-                {
-                    freeSum += dir;
-                    freeCount++;
-                }
             }
-        }
 
-        if (anyBlocked && nearest <= envAvoidDistance)
-        {
-            Vector3 normal = nearestHit.normal;
-            float closing = -Vector3.Dot(body.linearVelocity, normal);
+            float avoidThreshold = avoidActive ? envAvoidDistance * 1.25f : envAvoidDistance;
 
-            if (closing > 0.05f)
+            if (enableWallAvoid && anyBlocked && nearest <= avoidThreshold)
             {
-                avoidActive = true;
-                avoidNormal = normal;
+                Vector3 normal = nearestHit.normal;
+                float closing = -Vector3.Dot(body.linearVelocity, normal);
 
-                float proximity = 1f - Mathf.Clamp01(nearest / envAvoidDistance);
-                float closingFactor = Mathf.Clamp01(closing / envClosingSpeedRef);
-                avoidWeight = envAvoidStrength * proximity * closingFactor;
-
-                Vector3 velocity = body.linearVelocity;
-                Vector3 tangent = velocity - normal * Vector3.Dot(velocity, normal);
-
-                if (tangent.sqrMagnitude > 0.01f)
+                if (closing > 0.05f)
                 {
-                    avoidDirection = tangent.normalized;
-                }
-                else
-                {
-                    bool leftFree = !CastFree(origin, (f - r * envCone).normalized, envSenseDistance, out _);
-                    bool rightFree = !CastFree(origin, (f + r * envCone).normalized, envSenseDistance, out _);
-                    avoidDirection = leftFree && !rightFree ? -r : r;
+                    float proximity = 1f - Mathf.Clamp01(nearest / envAvoidDistance);
+                    float closingFactor = Mathf.Clamp01(closing / envClosingSpeedRef);
+                    targetAvoidWeight = envAvoidStrength * proximity * closingFactor;
+
+                    Vector3 velocity = body.linearVelocity;
+                    Vector3 tangent = velocity - normal * Vector3.Dot(velocity, normal);
+
+                    if (tangent.sqrMagnitude > 0.01f)
+                    {
+                        targetAvoidDirection = tangent.normalized;
+                    }
+                    else
+                    {
+                        bool leftFree = !CastFree(origin, (f - r * envCone).normalized, envSenseDistance, out _);
+                        bool rightFree = !CastFree(origin, (f + r * envCone).normalized, envSenseDistance, out _);
+                        targetAvoidDirection = leftFree && !rightFree ? -r : r;
+                    }
+                    targetAvoidNormal = normal;
                 }
             }
-        }
 
-        if (anyBlocked && freeCount > 0 && freeCount < total)
-        {
-            Vector3 center = freeSum.normalized;
-            if (Vector3.Dot(center, f) > 0.5f)
+            if (enableHoleGuidance && anyBlocked && freeCount > 0 && freeCount < total)
             {
-                float proximity = 1f - Mathf.Clamp01(nearest / envHoleDistance);
-                holeActive = true;
-                holeDirection = center;
-                holeWeight = envHoleStrength * proximity;
+                Vector3 center = freeSum.normalized;
+                if (Vector3.Dot(center, f) > 0.5f)
+                {
+                    float proximity = 1f - Mathf.Clamp01(nearest / envHoleDistance);
+                    targetHoleWeight = envHoleStrength * proximity;
+                    targetHoleDirection = center;
+                }
             }
         }
+
+        float k = 1f - Mathf.Exp(-envSmooth * dt);
+        avoidWeight = Mathf.Lerp(avoidWeight, targetAvoidWeight, k);
+        holeWeight = Mathf.Lerp(holeWeight, targetHoleWeight, k);
+
+        if (targetAvoidWeight > 0.001f)
+        {
+            avoidDirection = SmoothDirection(avoidDirection, targetAvoidDirection, k);
+            avoidNormal = SmoothDirection(avoidNormal, targetAvoidNormal, k);
+        }
+        if (targetHoleWeight > 0.001f)
+            holeDirection = SmoothDirection(holeDirection, targetHoleDirection, k);
+
+        avoidActive = avoidWeight > 0.01f;
+        holeActive = holeWeight > 0.01f;
+    }
+
+    private static Vector3 SmoothDirection(Vector3 current, Vector3 target, float k)
+    {
+        if (target.sqrMagnitude < 0.0001f) return current;
+        if (current.sqrMagnitude < 0.0001f) return target;
+        return Vector3.Lerp(current, target, k).normalized;
     }
 
     private bool CastFree(Vector3 origin, Vector3 direction, float maxDistance, out RaycastHit hit)
@@ -302,7 +336,7 @@ public class SwimController : MonoBehaviour
         return false;
     }
 
-    private void ApplyEnvironmentSteer(float dt)
+    private void ApplyEnvironmentSteer(float dt, ref Quaternion rotation)
     {
         Vector3 desired;
         float weight;
@@ -319,16 +353,18 @@ public class SwimController : MonoBehaviour
         }
         else return;
 
-        Quaternion delta = Quaternion.FromToRotation(body.transform.forward, desired);
+        Quaternion delta = Quaternion.FromToRotation(rotation * Vector3.forward, desired);
         delta.ToAngleAxis(out float angle, out Vector3 axis);
         if (angle < 0.01f) return;
 
         float step = Mathf.Min(angle, envSteerSpeed * weight * dt);
-        body.MoveRotation(Quaternion.AngleAxis(step, axis) * body.rotation);
+        rotation = Quaternion.AngleAxis(step, axis) * rotation;
     }
 
     private void DetectGestures()
     {
+        if (!enableFlipGestures) return;
+
         int pitchDirection = DirectionFromInput(pitchInput);
         if (pitchDirection != 0 && pitchDirection != lastPitchDirection)
         {
@@ -357,7 +393,7 @@ public class SwimController : MonoBehaviour
 
     private void RequestFlip(Vector3 localAxis, int direction)
     {
-        if (isFlipping) return;
+        if (!enableFlipGestures || isFlipping) return;
         isFlipping = true;
         flipElapsed = 0f;
         flipStartRotation = body.rotation;
@@ -378,40 +414,40 @@ public class SwimController : MonoBehaviour
         if (t >= 1f) isFlipping = false;
     }
 
-    private void ClampRoll()
+    private void ClampRoll(ref Quaternion rotation)
     {
-        if (maxRollAngle <= 0f) return;
-        if (!TryGetRollAngle(out float rollAngle, out Vector3 forward)) return;
+        if (!enableRollClamp || maxRollAngle <= 0f) return;
+        if (!TryGetRollAngle(rotation, out float rollAngle, out Vector3 forward)) return;
 
         float excess = Mathf.Abs(rollAngle) - maxRollAngle;
         if (excess <= 0f) return;
 
         float correction = -Mathf.Sign(rollAngle) * excess;
-        body.MoveRotation(Quaternion.AngleAxis(correction, forward) * body.rotation);
+        rotation = Quaternion.AngleAxis(correction, forward) * rotation;
     }
 
-    private void AutoLevelRoll(float dt)
+    private void AutoLevelRoll(float dt, ref Quaternion rotation)
     {
-        if (rollAutoLevelDelay <= 0f || rollAutoLevelSpeed <= 0f) return;
+        if (!enableRollAutoLevel || rollAutoLevelDelay <= 0f || rollAutoLevelSpeed <= 0f) return;
         if (Time.time - lastRollInputTime < rollAutoLevelDelay) return;
-        if (!TryGetRollAngle(out float rollAngle, out Vector3 forward)) return;
+        if (!TryGetRollAngle(rotation, out float rollAngle, out Vector3 forward)) return;
         if (Mathf.Abs(rollAngle) < 0.5f) return;
 
         float step = Mathf.Min(Mathf.Abs(rollAngle), rollAutoLevelSpeed * dt);
         float correction = -Mathf.Sign(rollAngle) * step;
-        body.MoveRotation(Quaternion.AngleAxis(correction, forward) * body.rotation);
+        rotation = Quaternion.AngleAxis(correction, forward) * rotation;
     }
 
-    private bool TryGetRollAngle(out float rollAngle, out Vector3 forward)
+    private bool TryGetRollAngle(Quaternion rotation, out float rollAngle, out Vector3 forward)
     {
         rollAngle = 0f;
-        forward = body.transform.forward;
+        forward = rotation * Vector3.forward;
         if (Mathf.Abs(Vector3.Dot(forward, Vector3.up)) > 0.95f) return false;
 
         Vector3 referenceUp = Vector3.ProjectOnPlane(Vector3.up, forward).normalized;
         if (referenceUp.sqrMagnitude < 0.0001f) return false;
 
-        Vector3 up = body.transform.up;
+        Vector3 up = rotation * Vector3.up;
         rollAngle = Mathf.Atan2(
             Vector3.Dot(Vector3.Cross(referenceUp, up), forward),
             Vector3.Dot(referenceUp, up)) * Mathf.Rad2Deg;

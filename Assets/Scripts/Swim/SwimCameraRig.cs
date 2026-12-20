@@ -16,12 +16,15 @@ public class SwimCameraRig : MonoBehaviour
     [SerializeField, Range(0f, 89f)] private float maxPitch = 60f;
 
     [Header("Suivi")]
+    [SerializeField] private bool enableAutoAlign = true;
     [SerializeField, Min(0.1f)] private float followSharpness = 6f;
+    [SerializeField, Min(0.1f)] private float rotationSharpness = 10f;
     [SerializeField, Min(0f)] private float autoAlignSpeed = 1.5f;
     [SerializeField, Min(0f)] private float autoAlignDelay = 1.5f;
     [SerializeField] private LayerMask collisionMask;
 
     [Header("Field of view")]
+    [SerializeField] private bool enableSpeedFov = true;
     [SerializeField, Min(1f)] private float baseFov = 60f;
     [SerializeField, Min(0f)] private float speedFovAdd = 20f;
     [SerializeField, Min(0.1f)] private float fovSpeedReference = 5f;
@@ -70,7 +73,7 @@ public class SwimCameraRig : MonoBehaviour
         if (looked) lastLookTime = Time.time;
         pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
 
-        if (swimmer != null && !looked && Time.time - lastLookTime > autoAlignDelay)
+        if (enableAutoAlign && swimmer != null && !looked && Time.time - lastLookTime > autoAlignDelay)
         {
             Vector3 forward = swimmer.transform.forward;
             float targetYaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg;
@@ -104,10 +107,15 @@ public class SwimCameraRig : MonoBehaviour
         transform.position = Vector3.Lerp(transform.position, desired, t);
 
         Vector3 toFocus = focus - transform.position;
-        if (toFocus.sqrMagnitude > 0.0001f) transform.rotation = Quaternion.LookRotation(toFocus);
+        if (toFocus.sqrMagnitude > 0.0001f)
+        {
+            Quaternion look = Quaternion.LookRotation(toFocus);
+            float rt = 1f - Mathf.Exp(-rotationSharpness * Time.deltaTime);
+            transform.rotation = Quaternion.Slerp(transform.rotation, look, rt);
+        }
 
         float targetFov = baseFov;
-        if (swimmer != null) targetFov += speedFovAdd * Mathf.Clamp01(swimmer.Speed / fovSpeedReference);
+        if (enableSpeedFov && swimmer != null) targetFov += speedFovAdd * Mathf.Clamp01(swimmer.Speed / fovSpeedReference);
         currentFov = Mathf.Lerp(currentFov, targetFov, 1f - Mathf.Exp(-3f * Time.deltaTime));
         cam.fieldOfView = currentFov;
     }

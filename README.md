@@ -76,7 +76,9 @@ Le blockout (re-généré à chaque appel du menu, après suppression de l'ancie
 | `envAvoidStrength` / `envHoleStrength` | Forces des assistances (0 = désactivé) |
 | `envClosingSpeedRef` | Vitesse de fermeture de référence pour l'anti-mur |
 | `envSteerSpeed` | Vitesse max de nudge d'orientation (degrés/seconde) |
+| `envSmooth` | Lissage temporel des pondérations/directions d'assistance |
 | `followSharpness` | Retard de la caméra |
+| `rotationSharpness` | Lissage de la rotation caméra |
 | `autoAlignSpeed` / `autoAlignDelay` | Auto-alignement de la caméra sur l'orientation du corps |
 | `speedFovAdd` | Ouverture de FOV avec la vitesse |
 
@@ -87,6 +89,19 @@ Pendant la nage, un ensemble de 9 rayons dans un cône devant la créature déte
 - **Anti-mur** : si une surface est proche et que la vitesse la ferme, l'avatar reçoit un nudge d'orientation vers la tangente libre (ou le côté le plus dégagé en face) et sa vitesse cible est déviée pour **glisser le long du mur**. La composante de vitesse entrant dans la surface est supprimée à chaque step physics.
 - **Guidage des ouvertures** : si des rayons passent (libres) tandis que d'autres sont bloqués, l'ouverture est détectée ; l'avatar est doucement centré vers son centre (`holeDirection`) et sa vitesse cible est guidée dans cette direction.
 - L'assistance environnement a priorité sur l'assistance caméra, et les deux cèdent devant les figures (barrel roll / looping).
+
+## Active / désactive
+
+Tous les bool sont à **true par défaut** (comportement inchangé) et peuvent être toggés à la volée pour tester :
+
+- `SwimController` : `enableCameraAssist`, `enableWallAvoid`, `enableHoleGuidance`, `enableFlipGestures`, `enableRollClamp`, `enableRollAutoLevel`
+- `SwimCameraRig` : `enableAutoAlign`, `enableSpeedFov`
+
+## Fluidité / anti-tremblement
+
+- Les rotations (pilotage, caméra, environnement, clamp roll) sont **composées en un seul `MoveRotation` par frame**.
+- Les pondérations et directions des assistances environnement sont **lissées dans le temps** (`envSmooth`) avec hystérésis sur les distances d'activation/désactivation.
+- La caméra **slerpe sa rotation** vers la cible (`rotationSharpness`) en plus du lissage de position.
 
 ## Secondary motion
 
