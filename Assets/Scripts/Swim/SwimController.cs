@@ -26,6 +26,8 @@ public class SwimController : MonoBehaviour
     [SerializeField, Min(0f)] private float maxRollAngle = 90f;
     [SerializeField, Min(0.05f)] private float flipGestureDelay = 0.25f;
     [SerializeField, Min(0.1f)] private float flipDuration = 0.6f;
+    [SerializeField, Min(0f)] private float rollAutoLevelDelay = 1.5f;
+    [SerializeField, Min(0f)] private float rollAutoLevelSpeed = 45f;
 
     private const float GestureThreshold = 0.7f;
 
@@ -42,6 +44,7 @@ public class SwimController : MonoBehaviour
     private float lastPitchTime = -10f;
     private int lastRollDirection;
     private float lastRollTime = -10f;
+    private float lastRollInputTime = -10f;
 
     private bool isFlipping;
     private float flipElapsed;
@@ -67,6 +70,7 @@ public class SwimController : MonoBehaviour
 
         pitchInput = SwimInput.ReadPitch();
         rollInput = SwimInput.ReadRoll();
+        if (Mathf.Abs(rollInput) > 0.1f) lastRollInputTime = Time.time;
         throttle = SwimInput.ReadThrottle();
         brake = SwimInput.ReadBrake();
         sprintHeld = SwimInput.SprintHeld();
@@ -92,6 +96,7 @@ public class SwimController : MonoBehaviour
 
         ApplyCameraSteer(dt);
         ClampRoll();
+        AutoLevelRoll(dt);
     }
 
     private void FixedUpdate()
@@ -193,22 +198,40 @@ public class SwimController : MonoBehaviour
     private void ClampRoll()
     {
         if (maxRollAngle <= 0f) return;
-
-        Vector3 forward = body.transform.forward;
-        if (Mathf.Abs(Vector3.Dot(forward, Vector3.up)) > 0.95f) return;
-
-        Vector3 referenceUp = Vector3.ProjectOnPlane(Vector3.up, forward).normalized;
-        if (referenceUp.sqrMagnitude < 0.0001f) return;
-
-        Vector3 up = body.transform.up;
-        float rollAngle = Mathf.Atan2(
-            Vector3.Dot(Vector3.Cross(referenceUp, up), forward),
-            Vector3.Dot(referenceUp, up)) * Mathf.Rad2Deg;
+        if (!TryGetRollAngle(out float rollAngle, out Vector3 forward)) return;
 
         float excess = Mathf.Abs(rollAngle) - maxRollAngle;
         if (excess <= 0f) return;
 
         float correction = -Mathf.Sign(rollAngle) * excess;
         body.MoveRotation(Quaternion.AngleAxis(correction, forward) * body.rotation);
+    }
+
+    private void AutoLevelRoll(float dt)
+    {
+        if (rollAutoLevelDelay <= 0f || rollAutoLevelSpeed <= 0f) return;
+        if (Time.time - lastRollInputTime < rollAutoLevelDelay) return;
+        if (!TryGetRollAngle(out float rollAngle, out Vector3 forward)) return;
+        if (Mathf.Abs(rollAngle) < 0.5f) return;
+
+        float step = Mathf.Min(Mathf.Abs(rollAngle), rollAutoLevelSpeed * dt);
+        float correction = -Mathf.Sign(rollAngle) * step;
+        body.MoveRotation(Quaternion.AngleAxis(correction, forward) * body.rotation);
+    }
+
+    private bool TryGetRollAngle(out float rollAngle, out Vector3 forward)
+    {
+        rollAngle = 0f;
+        forward = body.transform.forward;
+        if (Mathf.Abs(Vector3.Dot(forward, Vector3.up)) > 0.95f) return false;
+
+        Vector3 referenceUp = Vector3.ProjectOnPlane(Vector3.up, forward).normalized;
+        if (referenceUp.sqrMagnitude < 0.0001f) return false;
+
+        Vector3 up = body.transform.up;
+        rollAngle = Mathf.Atan2(
+            Vector3.Dot(Vector3.Cross(referenceUp, up), forward),
+            Vector3.Dot(referenceUp, up)) * Mathf.Rad2Deg;
+        return true;
     }
 }

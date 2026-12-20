@@ -33,6 +33,7 @@ Modèle **nage directe et fluide**, inspirée d'ABZU et de la locomotion d'une r
 - La direction de la figure suit le **second** flick ; la trajectoire de nage est conservée pendant la figure
 - Fenêtre entre les deux flicks : `flipGestureDelay` (défaut 0.25 s), durée de la figure : `flipDuration` (défaut 0.6 s)
 - Le roll est bridé à `maxRollAngle` en dehors des figures (et quasi vertical)
+- **Redressement auto** : après `rollAutoLevelDelay` secondes sans input roll, le corps revient doucement à l'horizontale à `rollAutoLevelSpeed`
 
 ## Démarrage rapide
 
@@ -64,6 +65,8 @@ Le blockout (re-généré à chaque appel du menu, après suppression de l'ancie
 | `maxRollAngle` | Angle de roll maximal hors figures (défaut 90°, 0 = illimité) |
 | `flipGestureDelay` | Fenêtre max entre les deux flicks d'une figure |
 | `flipDuration` | Durée d'un barrel roll / looping |
+| `rollAutoLevelDelay` | Délai sans input roll avant le redressement auto (0 = désactivé) |
+| `rollAutoLevelSpeed` | Vitesse de redressement du roll (degrés/seconde, 0 = désactivé) |
 | `followSharpness` | Retard de la caméra |
 | `autoAlignSpeed` / `autoAlignDelay` | Auto-alignement de la caméra sur l'orientation du corps |
 | `speedFovAdd` | Ouverture de FOV avec la vitesse |
