@@ -149,15 +149,12 @@ public class SwimCameraRig : MonoBehaviour
 
                 targetRoll = avatarRoll * rollFollowStrength * followFactor;
 
-                while (targetRoll - cameraRollAngle > 180f) targetRoll -= 360f;
-                while (targetRoll - cameraRollAngle < -180f) targetRoll += 360f;
-
                 sharpness = absRoll > rollFollowMaxAngle ? rollFollowCatchUpSharpness : rollFollowSharpness;
             }
         }
 
         float k = 1f - Mathf.Exp(-sharpness * Time.deltaTime);
-        cameraRollAngle = Mathf.Lerp(cameraRollAngle, targetRoll, k);
+        cameraRollAngle += Mathf.DeltaAngle(cameraRollAngle, targetRoll) * k;
     }
 
     private bool TryGetAvatarRoll(out float rollAngle)
