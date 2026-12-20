@@ -28,9 +28,8 @@ Modèle **nage directe et fluide**, inspirée d'ABZU et de la locomotion d'une r
 **Tourner** : maintiens un roll (pencher) et un pitch (plonger ou remonter) ensemble — la trajectoire se courbe comme celle d'une raie manta.
 
 **Figures (gestes rapides)** :
-- **Barrel roll** : flick roll gauche puis roll droite très rapidement (ou l'inverse)
-- **Looping** : flick pitch avant puis arrière très rapidement (ou l'inverse)
-- Les figures font **180° par défaut** (`flipAngle`, paramétrable pour revenir à 360°)
+- **Barrel roll** : flick roll gauche puis roll droite très rapidement (ou l'inverse) — toujours **360°** (`rollFlipAngle`)
+- **Looping vertical** : flick pitch avant puis arrière très rapidement (ou l'inverse) — **180° de pitch** (`flipAngle`), avec **redressement du dessus en Up** en fin de figure (roll jusqu'à 180° selon l'orientation de départ)
 - La direction de la figure suit le **second** flick ; la trajectoire de nage est conservée pendant la figure
 - Fenêtre entre les deux flicks : `flipGestureDelay` (défaut 0.25 s), durée de la figure : `flipDuration` (défaut 0.6 s)
 - Le roll est bridé à `maxRollAngle` en dehors des figures (et quasi vertical)
@@ -67,7 +66,8 @@ Le blockout (re-généré à chaque appel du menu, après suppression de l'ancie
 | `maxRollAngle` | Angle de roll maximal hors figures (défaut 90°, 0 = illimité) |
 | `flipGestureDelay` | Fenêtre max entre les deux flicks d'une figure |
 | `flipDuration` | Durée d'un barrel roll / looping |
-| `flipAngle` | Angle d'une figure (défaut 180°, mettre 360 pour un tour complet) |
+| `flipAngle` | Angle du looping vertical (défaut 180°) |
+| `rollFlipAngle` | Angle du barrel roll (défaut 360°, toujours un tour complet) |
 | `rollAutoLevelDelay` | Délai sans input roll avant le redressement auto (0 = désactivé) |
 | `rollAutoLevelSpeed` | Vitesse de redressement du roll (degrés/seconde, 0 = désactivé) |
 | `envMask` | Mask de collision utilisé par les capteurs |

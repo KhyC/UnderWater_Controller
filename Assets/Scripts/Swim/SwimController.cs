@@ -45,6 +45,7 @@ public class SwimController : MonoBehaviour
     [SerializeField, Min(0.05f)] private float flipGestureDelay = 0.25f;
     [SerializeField, Min(0.1f)] private float flipDuration = 0.6f;
     [SerializeField, Min(1f)] private float flipAngle = 180f;
+    [SerializeField, Min(1f)] private float rollFlipAngle = 360f;
     [SerializeField, Min(0f)] private float rollAutoLevelDelay = 1.5f;
     [SerializeField, Min(0f)] private float rollAutoLevelSpeed = 45f;
 
@@ -70,6 +71,9 @@ public class SwimController : MonoBehaviour
     private Quaternion flipStartRotation;
     private Vector3 flipLocalAxis;
     private float flipAngleSign = 1f;
+    private bool flipVertical;
+    private float flipLevelAngle;
+    private Vector3 flipLevelAxis;
 
     private bool avoidActive;
     private Vector3 avoidDirection;
@@ -388,6 +392,19 @@ public class SwimController : MonoBehaviour
         flipStartRotation = body.rotation;
         flipLocalAxis = localAxis;
         flipAngleSign = direction;
+        flipVertical = localAxis == Vector3.right;
+        flipLevelAngle = 0f;
+
+        if (flipVertical)
+        {
+            Quaternion finalRotation = flipStartRotation * Quaternion.AngleAxis(flipAngle * direction, localAxis);
+            if (TryGetRollAngle(finalRotation, out float rollAngle, out _))
+            {
+                flipLevelAngle = -rollAngle;
+                flipLevelAxis = finalRotation * Vector3.forward;
+            }
+        }
+
         angularVelocity = Vector3.zero;
         avoidActive = false;
         holeActive = false;
@@ -397,8 +414,13 @@ public class SwimController : MonoBehaviour
     {
         flipElapsed += dt;
         float t = Mathf.Clamp01(flipElapsed / flipDuration);
-        Quaternion offset = Quaternion.AngleAxis(flipAngle * flipAngleSign * t, flipLocalAxis);
-        body.MoveRotation(flipStartRotation * offset);
+        float angle = flipVertical ? flipAngle : rollFlipAngle;
+        Quaternion rotation = flipStartRotation * Quaternion.AngleAxis(angle * flipAngleSign * t, flipLocalAxis);
+
+        if (flipVertical && Mathf.Abs(flipLevelAngle) > 0.01f)
+            rotation = Quaternion.AngleAxis(flipLevelAngle * t, flipLevelAxis) * rotation;
+
+        body.MoveRotation(rotation);
 
         if (t >= 1f) isFlipping = false;
     }
