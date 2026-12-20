@@ -36,7 +36,7 @@ public class SwimCameraRig : MonoBehaviour
     [SerializeField, Min(0.1f)] private float rotationSharpness = 6f;
     [SerializeField, Min(0f)] private float autoAlignSpeed = 1.5f;
     [SerializeField, Min(0f)] private float autoAlignDelay = 1.5f;
-    [Tooltip("Mask de collision pour le sphere cast caméra (0 = desactive).")]
+    [Tooltip("Mask de collision pour le sphere cast caméra (0 = désactivé).")]
     [SerializeField] private LayerMask collisionMask;
 
     [Header("Field of view")]

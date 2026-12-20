@@ -4,61 +4,61 @@ using UnityEngine;
 public class SwimController : MonoBehaviour
 {
     [Header("Nage")]
-    [Tooltip("Vitesse de nage de base (right trigger a fond).")]
+    [Tooltip("Vitesse de nage de base (right trigger à fond).")]
     [SerializeField, Min(0.1f)] private float swimSpeed = 4f;
-    [Tooltip("Vitesse de recul (left trigger a l'arret).")]
+    [Tooltip("Vitesse de recul (left trigger à l'arrêt).")]
     [SerializeField, Min(0.1f)] private float reverseSpeed = 1.5f;
     [Tooltip("Multiplicateur de vitesse en sprint (bouton sud maintenu).")]
     [SerializeField, Min(1f)] private float sprintMultiplier = 2f;
-    [Tooltip("Reactite de l'acceleration de nage (plus grand = plus direct).")]
+    [Tooltip("Réactivité de l'accélération de nage (plus grand = plus direct).")]
     [SerializeField, Min(0.1f)] private float swimResponse = 4f;
-    [Tooltip("Deceleration naturelle au relachement (plus petit = plus de glisse).")]
+    [Tooltip("Décélération naturelle au relâchement (plus petit = plus de glisse).")]
     [SerializeField, Min(0.1f)] private float glideResponse = 0.8f;
-    [Tooltip("Reactite du frein (left trigger).")]
+    [Tooltip("Réactivité du frein (left trigger).")]
     [SerializeField, Min(0.1f)] private float brakeResponse = 6f;
 
     [Header("Rotation")]
-    [Tooltip("Vitesse de pitch (degres/seconde au stick a fond). Up = plonge.")]
+    [Tooltip("Vitesse de pitch (degrés/seconde au stick à fond). Up = plonge.")]
     [SerializeField, Min(1f)] private float pitchSpeed = 90f;
-    [Tooltip("Vitesse de roll (degres/seconde au stick a fond).")]
+    [Tooltip("Vitesse de roll (degrés/seconde au stick à fond).")]
     [SerializeField, Min(1f)] private float rollSpeed = 120f;
     [Tooltip("Inertie de la rotation (plus petit = plus d'inertie).")]
     [SerializeField, Min(0.1f)] private float rotationResponse = 8f;
 
     [Header("Assistance caméra")]
-    [Tooltip("Transform de la camera. Si vide, utilise Camera.main.")]
+    [Tooltip("Transform de la caméra. Si vide, utilise Camera.main.")]
     [SerializeField] private Transform cameraTransform;
-    [Tooltip("Active l'assistance camera (la camera peut orienter l'avatar).")]
+    [Tooltip("Active l'assistance caméra (la caméra peut orienter l'avatar).")]
     [SerializeField] private bool enableCameraAssist = true;
-    [Tooltip("Influence maximale de la camera sur la direction (0 = desactive).")]
+    [Tooltip("Influence maximale de la caméra sur la direction (0 = désactivé).")]
     [SerializeField, Range(0f, 1f)] private float cameraSteerStrength = 1f;
-    [Tooltip("Vitesse d'alignement camera (degres/seconde a influence maximale).")]
+    [Tooltip("Vitesse d'alignement caméra (degrés/seconde à influence maximale).")]
     [SerializeField, Min(1f)] private float cameraSteerSpeed = 120f;
-    [Tooltip("Vitesse a partir de laquelle la camera n'influence plus la direction.")]
+    [Tooltip("Vitesse à partir de laquelle la caméra n'influence plus la direction.")]
     [SerializeField, Min(0.1f)] private float cameraSteerFullSpeed = 3f;
 
     [Header("Assistance environnement")]
     [Tooltip("Active l'assistance anti-mur (orientation + glissement).")]
     [SerializeField] private bool enableWallAvoid = true;
-    [Tooltip("Active le guidage des ouvertures (vitesse uniquement). Desactive par defaut.")]
+    [Tooltip("Active le guidage des ouvertures (vitesse uniquement). Désactivé par défaut.")]
     [SerializeField] private bool enableHoleGuidance = false;
-    [Tooltip("Mask de collision utilise par les capteurs.")]
+    [Tooltip("Mask de collision utilisé par les capteurs.")]
     [SerializeField] private LayerMask envMask = ~0;
-    [Tooltip("Portee des capteurs.")]
+    [Tooltip("Portée des capteurs.")]
     [SerializeField, Min(0.1f)] private float envSenseDistance = 4f;
     [Tooltip("Distance d'activation de l'anti-mur.")]
     [SerializeField, Min(0.1f)] private float envAvoidDistance = 2.5f;
-    [Tooltip("Distance de detection des ouvertures.")]
+    [Tooltip("Distance de détection des ouvertures.")]
     [SerializeField, Min(0.1f)] private float envHoleDistance = 5f;
     [Tooltip("Ouverture du cône de capteurs.")]
     [SerializeField, Min(0.01f)] private float envCone = 0.6f;
-    [Tooltip("Force de l'anti-mur (0 = desactive).")]
+    [Tooltip("Force de l'anti-mur (0 = désactivé).")]
     [SerializeField, Range(0f, 1f)] private float envAvoidStrength = 0.8f;
-    [Tooltip("Force du guidage des ouvertures (0 = desactive).")]
+    [Tooltip("Force du guidage des ouvertures (0 = désactivé).")]
     [SerializeField, Range(0f, 1f)] private float envHoleStrength = 0.4f;
-    [Tooltip("Vitesse de fermeture de reference pour l'anti-mur.")]
+    [Tooltip("Vitesse de fermeture de référence pour l'anti-mur.")]
     [SerializeField, Min(0.1f)] private float envClosingSpeedRef = 3f;
-    [Tooltip("Vitesse max de nudge d'orientation (degres/seconde).")]
+    [Tooltip("Vitesse max de nudge d'orientation (degrés/seconde).")]
     [SerializeField, Min(1f)] private float envSteerSpeed = 90f;
     [Tooltip("Lissage temporel des pondérations/directions d'assistance.")]
     [SerializeField, Min(0.1f)] private float envSmooth = 3f;
@@ -80,9 +80,9 @@ public class SwimController : MonoBehaviour
     [SerializeField, Min(1f)] private float flipAngle = 180f;
     [Tooltip("Angle du barrel roll (défaut 360°).")]
     [SerializeField, Min(1f)] private float rollFlipAngle = 360f;
-    [Tooltip("Délai sans input roll avant le redressement auto (0 = desactive).")]
+    [Tooltip("Délai sans input roll avant le redressement auto (0 = désactivé).")]
     [SerializeField, Min(0f)] private float rollAutoLevelDelay = 1.5f;
-    [Tooltip("Vitesse de redressement du roll (degres/seconde, 0 = desactive).")]
+    [Tooltip("Vitesse de redressement du roll (degrés/seconde, 0 = désactivé).")]
     [SerializeField, Min(0f)] private float rollAutoLevelSpeed = 45f;
 
     private const float GestureThreshold = 0.7f;
