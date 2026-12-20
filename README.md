@@ -81,6 +81,10 @@ Le blockout (re-généré à chaque appel du menu, après suppression de l'ancie
 | `envSmooth` | Lissage temporel des pondérations/directions d'assistance |
 | `followSharpness` | Retard de la caméra |
 | `rotationSharpness` | Lissage de la rotation caméra |
+| `rollFollowSharpness` | Réactivité du suivi du roll (plus petit = plus de retard) |
+| `rollFollowMinAngle` | Angle de roll minimal avant que la caméra suive |
+| `rollFollowMaxAngle` | Angle au-delà duquel la caméra accélère pour rattraper |
+| `rollFollowCatchUpSharpness` | Réactivité de rattrapage au-delà de `rollFollowMaxAngle` |
 | `autoAlignSpeed` / `autoAlignDelay` | Auto-alignement de la caméra sur l'orientation du corps |
 | `speedFovAdd` | Ouverture de FOV avec la vitesse |
 
@@ -97,7 +101,7 @@ Pendant la nage, un ensemble de 9 rayons dans un cône devant la créature déte
 Tous les bool sont à **true par défaut** (comportement inchangé) et peuvent être toggés à la volée pour tester :
 
 - `SwimController` : `enableCameraAssist`, `enableWallAvoid`, `enableHoleGuidance`, `enableFlipGestures`, `enableRollClamp`, `enableRollAutoLevel`
-- `SwimCameraRig` : `enableAutoAlign`, `enableSpeedFov`, `followAvatarRoll` (défaut false)
+- `SwimCameraRig` : `enableAutoAlign`, `enableSpeedFov`, `followAvatarRoll` (défaut false), `ignoreBarrelRoll` (défaut true)
 
 ## Fluidité / anti-tremblement
 
@@ -105,7 +109,7 @@ Tous les bool sont à **true par défaut** (comportement inchangé) et peuvent �
 - **Interpolation Rigidbody** activée pour lisser visuellement le mouvement physics.
 - Les pondérations et directions des assistances environnement sont **lissées dans le temps** (`envSmooth`, défaut 3) avec hystérésis sur les distances d'activation/désactivation.
 - La caméra **slerpe sa rotation** vers la cible (`rotationSharpness`, défaut 6) en plus du lissage de position.
-- **Option caméra `followAvatarRoll`** (défaut false) : la caméra suit le roll de l'avatar (`rollFollowStrength`) pour tester ; le redressement auto du roll compense la perte de repère spatial.
+- **Option caméra `followAvatarRoll`** (défaut false) : la caméra suit le roll de l'avatar (`rollFollowStrength`), avec retard réglable (`rollFollowSharpness`), angle min de déclenchement (`rollFollowMinAngle`) et angle max de rattrapage rapide (`rollFollowMaxAngle` / `rollFollowCatchUpSharpness`). `ignoreBarrelRoll` (défaut true) empêche de suivre le roll pendant la figure 360°.
 
 ## Secondary motion
 

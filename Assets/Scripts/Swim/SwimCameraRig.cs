@@ -30,6 +30,16 @@ public class SwimCameraRig : MonoBehaviour
     [SerializeField] private bool followAvatarRoll = false;
     [Tooltip("Influence du roll de l'avatar sur la caméra (0 à 1).")]
     [SerializeField, Range(0f, 1f)] private float rollFollowStrength = 1f;
+    [Tooltip("Ne pas suivre le roll pendant le barrel roll 360°.")]
+    [SerializeField] private bool ignoreBarrelRoll = true;
+    [Tooltip("Réactivité du suivi du roll (plus petit = plus de retard).")]
+    [SerializeField, Min(0.1f)] private float rollFollowSharpness = 4f;
+    [Tooltip("Angle de roll minimal avant que la caméra commence à suivre.")]
+    [SerializeField, Min(0f)] private float rollFollowMinAngle = 10f;
+    [Tooltip("Angle de roll au-delà duquel la caméra accélère pour rattraper.")]
+    [SerializeField, Min(1f)] private float rollFollowMaxAngle = 60f;
+    [Tooltip("Réactivité de rattrapage au-delà de rollFollowMaxAngle.")]
+    [SerializeField, Min(0.1f)] private float rollFollowCatchUpSharpness = 12f;
     [Tooltip("Retard de la position de la caméra (plus petit = plus de retard).")]
     [SerializeField, Min(0.1f)] private float followSharpness = 6f;
     [Tooltip("Lissage de la rotation caméra (plus petit = plus fluide).")]
@@ -104,6 +114,24 @@ public class SwimCameraRig : MonoBehaviour
         }
     }
 
+    private bool TryGetAvatarRoll(out float rollAngle)
+    {
+        rollAngle = 0f;
+        if (target == null) return false;
+
+        Vector3 forward = target.forward;
+        if (Mathf.Abs(Vector3.Dot(forward, Vector3.up)) > 0.95f) return false;
+
+        Vector3 referenceUp = Vector3.ProjectOnPlane(Vector3.up, forward).normalized;
+        if (referenceUp.sqrMagnitude < 0.0001f) return false;
+
+        Vector3 up = target.up;
+        rollAngle = Mathf.Atan2(
+            Vector3.Dot(Vector3.Cross(referenceUp, up), forward),
+            Vector3.Dot(referenceUp, up)) * Mathf.Rad2Deg;
+        return true;
+    }
+
     private void LateUpdate()
     {
         if (target == null) return;
@@ -130,11 +158,23 @@ public class SwimCameraRig : MonoBehaviour
         if (toFocus.sqrMagnitude > 0.0001f)
         {
             Vector3 up = Vector3.up;
+            float rollSharpness = rotationSharpness;
+
             if (followAvatarRoll && target != null)
-                up = Vector3.Lerp(Vector3.up, target.up, rollFollowStrength).normalized;
+            {
+                bool barrelRoll = swimmer != null && swimmer.IsFlipping && !swimmer.IsVerticalFlip;
+                float absRoll = 0f;
+                bool hasRoll = TryGetAvatarRoll(out absRoll);
+
+                if ((!ignoreBarrelRoll || !barrelRoll) && hasRoll && absRoll >= rollFollowMinAngle)
+                {
+                    up = Vector3.Lerp(Vector3.up, target.up, rollFollowStrength).normalized;
+                    rollSharpness = absRoll > rollFollowMaxAngle ? rollFollowCatchUpSharpness : rollFollowSharpness;
+                }
+            }
 
             Quaternion look = Quaternion.LookRotation(toFocus, up);
-            float rt = 1f - Mathf.Exp(-rotationSharpness * Time.deltaTime);
+            float rt = 1f - Mathf.Exp(-rollSharpness * Time.deltaTime);
             transform.rotation = Quaternion.Slerp(transform.rotation, look, rt);
         }
 

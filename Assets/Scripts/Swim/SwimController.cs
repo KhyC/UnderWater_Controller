@@ -121,6 +121,8 @@ public class SwimController : MonoBehaviour
 
     public float Speed => body != null ? body.linearVelocity.magnitude : 0f;
     public Vector3 Velocity => body != null ? body.linearVelocity : Vector3.zero;
+    public bool IsFlipping => isFlipping;
+    public bool IsVerticalFlip => isFlipping && flipVertical;
 
     private void Awake()
     {
