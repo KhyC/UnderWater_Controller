@@ -17,8 +17,10 @@ public class SwimCameraRig : MonoBehaviour
 
     [Header("Suivi")]
     [SerializeField] private bool enableAutoAlign = true;
+    [SerializeField] private bool followAvatarRoll = false;
+    [SerializeField, Range(0f, 1f)] private float rollFollowStrength = 1f;
     [SerializeField, Min(0.1f)] private float followSharpness = 6f;
-    [SerializeField, Min(0.1f)] private float rotationSharpness = 10f;
+    [SerializeField, Min(0.1f)] private float rotationSharpness = 6f;
     [SerializeField, Min(0f)] private float autoAlignSpeed = 1.5f;
     [SerializeField, Min(0f)] private float autoAlignDelay = 1.5f;
     [SerializeField] private LayerMask collisionMask;
@@ -109,7 +111,11 @@ public class SwimCameraRig : MonoBehaviour
         Vector3 toFocus = focus - transform.position;
         if (toFocus.sqrMagnitude > 0.0001f)
         {
-            Quaternion look = Quaternion.LookRotation(toFocus);
+            Vector3 up = Vector3.up;
+            if (followAvatarRoll && target != null)
+                up = Vector3.Lerp(Vector3.up, target.up, rollFollowStrength).normalized;
+
+            Quaternion look = Quaternion.LookRotation(toFocus, up);
             float rt = 1f - Mathf.Exp(-rotationSharpness * Time.deltaTime);
             transform.rotation = Quaternion.Slerp(transform.rotation, look, rt);
         }

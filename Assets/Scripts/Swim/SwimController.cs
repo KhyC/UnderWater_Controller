@@ -25,17 +25,17 @@ public class SwimController : MonoBehaviour
 
     [Header("Assistance environnement")]
     [SerializeField] private bool enableWallAvoid = true;
-    [SerializeField] private bool enableHoleGuidance = true;
+    [SerializeField] private bool enableHoleGuidance = false;
     [SerializeField] private LayerMask envMask = ~0;
     [SerializeField, Min(0.1f)] private float envSenseDistance = 4f;
     [SerializeField, Min(0.1f)] private float envAvoidDistance = 2.5f;
     [SerializeField, Min(0.1f)] private float envHoleDistance = 5f;
     [SerializeField, Min(0.01f)] private float envCone = 0.6f;
     [SerializeField, Range(0f, 1f)] private float envAvoidStrength = 0.8f;
-    [SerializeField, Range(0f, 1f)] private float envHoleStrength = 0.6f;
+    [SerializeField, Range(0f, 1f)] private float envHoleStrength = 0.4f;
     [SerializeField, Min(0.1f)] private float envClosingSpeedRef = 3f;
     [SerializeField, Min(1f)] private float envSteerSpeed = 90f;
-    [SerializeField, Min(0.1f)] private float envSmooth = 5f;
+    [SerializeField, Min(0.1f)] private float envSmooth = 3f;
 
     [Header("Limites & figures")]
     [SerializeField] private bool enableFlipGestures = true;
@@ -44,6 +44,7 @@ public class SwimController : MonoBehaviour
     [SerializeField, Min(0f)] private float maxRollAngle = 90f;
     [SerializeField, Min(0.05f)] private float flipGestureDelay = 0.25f;
     [SerializeField, Min(0.1f)] private float flipDuration = 0.6f;
+    [SerializeField, Min(1f)] private float flipAngle = 180f;
     [SerializeField, Min(0f)] private float rollAutoLevelDelay = 1.5f;
     [SerializeField, Min(0f)] private float rollAutoLevelSpeed = 45f;
 
@@ -87,6 +88,7 @@ public class SwimController : MonoBehaviour
         body.useGravity = false;
         body.freezeRotation = true;
         body.linearDamping = 0f;
+        body.interpolation = RigidbodyInterpolation.Interpolate;
     }
 
     private void Update()
@@ -338,26 +340,13 @@ public class SwimController : MonoBehaviour
 
     private void ApplyEnvironmentSteer(float dt, ref Quaternion rotation)
     {
-        Vector3 desired;
-        float weight;
+        if (!avoidActive || avoidWeight <= 0.001f) return;
 
-        if (holeActive)
-        {
-            desired = holeDirection;
-            weight = holeWeight;
-        }
-        else if (avoidActive)
-        {
-            desired = avoidDirection;
-            weight = avoidWeight;
-        }
-        else return;
-
-        Quaternion delta = Quaternion.FromToRotation(rotation * Vector3.forward, desired);
+        Quaternion delta = Quaternion.FromToRotation(rotation * Vector3.forward, avoidDirection);
         delta.ToAngleAxis(out float angle, out Vector3 axis);
         if (angle < 0.01f) return;
 
-        float step = Mathf.Min(angle, envSteerSpeed * weight * dt);
+        float step = Mathf.Min(angle, envSteerSpeed * avoidWeight * dt);
         rotation = Quaternion.AngleAxis(step, axis) * rotation;
     }
 
@@ -408,7 +397,7 @@ public class SwimController : MonoBehaviour
     {
         flipElapsed += dt;
         float t = Mathf.Clamp01(flipElapsed / flipDuration);
-        Quaternion offset = Quaternion.AngleAxis(360f * flipAngleSign * t, flipLocalAxis);
+        Quaternion offset = Quaternion.AngleAxis(flipAngle * flipAngleSign * t, flipLocalAxis);
         body.MoveRotation(flipStartRotation * offset);
 
         if (t >= 1f) isFlipping = false;

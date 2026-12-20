@@ -30,6 +30,7 @@ Modèle **nage directe et fluide**, inspirée d'ABZU et de la locomotion d'une r
 **Figures (gestes rapides)** :
 - **Barrel roll** : flick roll gauche puis roll droite très rapidement (ou l'inverse)
 - **Looping** : flick pitch avant puis arrière très rapidement (ou l'inverse)
+- Les figures font **180° par défaut** (`flipAngle`, paramétrable pour revenir à 360°)
 - La direction de la figure suit le **second** flick ; la trajectoire de nage est conservée pendant la figure
 - Fenêtre entre les deux flicks : `flipGestureDelay` (défaut 0.25 s), durée de la figure : `flipDuration` (défaut 0.6 s)
 - Le roll est bridé à `maxRollAngle` en dehors des figures (et quasi vertical)
@@ -66,6 +67,7 @@ Le blockout (re-généré à chaque appel du menu, après suppression de l'ancie
 | `maxRollAngle` | Angle de roll maximal hors figures (défaut 90°, 0 = illimité) |
 | `flipGestureDelay` | Fenêtre max entre les deux flicks d'une figure |
 | `flipDuration` | Durée d'un barrel roll / looping |
+| `flipAngle` | Angle d'une figure (défaut 180°, mettre 360 pour un tour complet) |
 | `rollAutoLevelDelay` | Délai sans input roll avant le redressement auto (0 = désactivé) |
 | `rollAutoLevelSpeed` | Vitesse de redressement du roll (degrés/seconde, 0 = désactivé) |
 | `envMask` | Mask de collision utilisé par les capteurs |
@@ -87,7 +89,7 @@ Le blockout (re-généré à chaque appel du menu, après suppression de l'ancie
 Pendant la nage, un ensemble de 9 rayons dans un cône devant la créature détecte les surfaces :
 
 - **Anti-mur** : si une surface est proche et que la vitesse la ferme, l'avatar reçoit un nudge d'orientation vers la tangente libre (ou le côté le plus dégagé en face) et sa vitesse cible est déviée pour **glisser le long du mur**. La composante de vitesse entrant dans la surface est supprimée à chaque step physics.
-- **Guidage des ouvertures** : si des rayons passent (libres) tandis que d'autres sont bloqués, l'ouverture est détectée ; l'avatar est doucement centré vers son centre (`holeDirection`) et sa vitesse cible est guidée dans cette direction.
+- **Guidage des ouvertures** : si des rayons passent (libres) tandis que d'autres sont bloqués, l'ouverture est détectée ; la **vitesse cible** est doucement guidée vers son centre. **Désactivé par défaut** (`enableHoleGuidance = false`) car il bloquait l'avatar ; quand activé, il ne touche **pas** à l'orientation.
 - L'assistance environnement a priorité sur l'assistance caméra, et les deux cèdent devant les figures (barrel roll / looping).
 
 ## Active / désactive
@@ -95,13 +97,15 @@ Pendant la nage, un ensemble de 9 rayons dans un cône devant la créature déte
 Tous les bool sont à **true par défaut** (comportement inchangé) et peuvent être toggés à la volée pour tester :
 
 - `SwimController` : `enableCameraAssist`, `enableWallAvoid`, `enableHoleGuidance`, `enableFlipGestures`, `enableRollClamp`, `enableRollAutoLevel`
-- `SwimCameraRig` : `enableAutoAlign`, `enableSpeedFov`
+- `SwimCameraRig` : `enableAutoAlign`, `enableSpeedFov`, `followAvatarRoll` (défaut false)
 
 ## Fluidité / anti-tremblement
 
 - Les rotations (pilotage, caméra, environnement, clamp roll) sont **composées en un seul `MoveRotation` par frame**.
-- Les pondérations et directions des assistances environnement sont **lissées dans le temps** (`envSmooth`) avec hystérésis sur les distances d'activation/désactivation.
-- La caméra **slerpe sa rotation** vers la cible (`rotationSharpness`) en plus du lissage de position.
+- **Interpolation Rigidbody** activée pour lisser visuellement le mouvement physics.
+- Les pondérations et directions des assistances environnement sont **lissées dans le temps** (`envSmooth`, défaut 3) avec hystérésis sur les distances d'activation/désactivation.
+- La caméra **slerpe sa rotation** vers la cible (`rotationSharpness`, défaut 6) en plus du lissage de position.
+- **Option caméra `followAvatarRoll`** (défaut false) : la caméra suit le roll de l'avatar (`rollFollowStrength`) pour tester ; le redressement auto du roll compense la perte de repère spatial.
 
 ## Secondary motion
 
