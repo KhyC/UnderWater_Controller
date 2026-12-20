@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 internal static class SwimInput
 {
-    public static float ReadPitch()
+    public static float ReadPitch(bool invertStickY = false)
     {
         float value = 0f;
 
@@ -15,12 +15,16 @@ internal static class SwimInput
         }
 
         Gamepad gamepad = Gamepad.current;
-        if (gamepad != null) value += gamepad.leftStick.ReadValue().y;
+        if (gamepad != null)
+        {
+            float stickY = gamepad.leftStick.ReadValue().y;
+            value += invertStickY ? -stickY : stickY;
+        }
 
         return Mathf.Clamp(value, -1f, 1f);
     }
 
-    public static float ReadRoll()
+    public static float ReadRoll(bool invertStickX = false)
     {
         float value = 0f;
 
@@ -34,7 +38,8 @@ internal static class SwimInput
         Gamepad gamepad = Gamepad.current;
         if (gamepad != null)
         {
-            value -= gamepad.leftStick.ReadValue().x;
+            float stickX = gamepad.leftStick.ReadValue().x;
+            value -= invertStickX ? -stickX : stickX;
             if (gamepad.leftShoulder.isPressed) value += 1f;
             if (gamepad.rightShoulder.isPressed) value -= 1f;
         }
@@ -82,9 +87,14 @@ internal static class SwimInput
         return mouse != null ? mouse.delta.ReadValue() : Vector2.zero;
     }
 
-    public static Vector2 ReadRightStick()
+    public static Vector2 ReadRightStick(bool invertX = false, bool invertY = false)
     {
         Gamepad gamepad = Gamepad.current;
-        return gamepad != null ? gamepad.rightStick.ReadValue() : Vector2.zero;
+        if (gamepad == null) return Vector2.zero;
+
+        Vector2 stick = gamepad.rightStick.ReadValue();
+        if (invertX) stick.x = -stick.x;
+        if (invertY) stick.y = -stick.y;
+        return stick;
     }
 }

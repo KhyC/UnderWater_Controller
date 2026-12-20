@@ -87,6 +87,8 @@ Le blockout (re-généré à chaque appel du menu, après suppression de l'ancie
 | `rollFollowCatchUpSharpness` | Réactivité de rattrapage au-delà de `rollFollowMaxAngle` |
 | `autoAlignSpeed` / `autoAlignDelay` | Auto-alignement de la caméra sur l'orientation du corps |
 | `speedFovAdd` | Ouverture de FOV avec la vitesse |
+| `invertLeftStickX` / `invertLeftStickY` | Inverser les axes X (roll) / Y (pitch) du stick gauche |
+| `invertRightStickX` / `invertRightStickY` | Inverser les axes X (yaw) / Y (pitch) du stick droit (caméra) |
 
 ## Assistance environnement
 

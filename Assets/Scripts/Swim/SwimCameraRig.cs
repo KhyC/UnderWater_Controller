@@ -22,6 +22,10 @@ public class SwimCameraRig : MonoBehaviour
     [SerializeField, Range(-89f, 0f)] private float minPitch = -60f;
     [Tooltip("Pitch maximal de la caméra.")]
     [SerializeField, Range(0f, 89f)] private float maxPitch = 60f;
+    [Tooltip("Inverser l'axe X du stick droit (yaw caméra).")]
+    [SerializeField] private bool invertRightStickX = false;
+    [Tooltip("Inverser l'axe Y du stick droit (pitch caméra).")]
+    [SerializeField] private bool invertRightStickY = false;
 
     [Header("Suivi")]
     [Tooltip("Active l'auto-alignement de la caméra sur l'avatar.")]
@@ -88,7 +92,7 @@ public class SwimCameraRig : MonoBehaviour
     {
         float dt = Time.deltaTime;
         Vector2 mouse = SwimInput.ReadMouseDelta();
-        Vector2 stick = SwimInput.ReadRightStick();
+        Vector2 stick = SwimInput.ReadRightStick(invertRightStickX, invertRightStickY);
         bool looked = false;
 
         if (mouse.sqrMagnitude > 0.0001f)

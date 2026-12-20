@@ -25,6 +25,12 @@ public class SwimController : MonoBehaviour
     [Tooltip("Inertie de la rotation (plus petit = plus d'inertie).")]
     [SerializeField, Min(0.1f)] private float rotationResponse = 8f;
 
+    [Header("Inversions sticks")]
+    [Tooltip("Inverser l'axe X du stick gauche (roll).")]
+    [SerializeField] private bool invertLeftStickX = false;
+    [Tooltip("Inverser l'axe Y du stick gauche (pitch).")]
+    [SerializeField] private bool invertLeftStickY = false;
+
     [Header("Assistance caméra")]
     [Tooltip("Transform de la caméra. Si vide, utilise Camera.main.")]
     [SerializeField] private Transform cameraTransform;
@@ -138,8 +144,8 @@ public class SwimController : MonoBehaviour
         float dt = Time.deltaTime;
         if (dt <= 0f) return;
 
-        pitchInput = SwimInput.ReadPitch();
-        rollInput = SwimInput.ReadRoll();
+        pitchInput = SwimInput.ReadPitch(invertLeftStickY);
+        rollInput = SwimInput.ReadRoll(invertLeftStickX);
         if (Mathf.Abs(rollInput) > 0.1f) lastRollInputTime = Time.time;
         throttle = SwimInput.ReadThrottle();
         brake = SwimInput.ReadBrake();
