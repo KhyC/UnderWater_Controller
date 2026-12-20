@@ -108,8 +108,8 @@ Tous les bool sont à **true par défaut** (comportement inchangé) et peuvent �
 - Les rotations (pilotage, caméra, environnement, clamp roll) sont **composées en un seul `MoveRotation` par frame**.
 - **Interpolation Rigidbody** activée pour lisser visuellement le mouvement physics.
 - Les pondérations et directions des assistances environnement sont **lissées dans le temps** (`envSmooth`, défaut 3) avec hystérésis sur les distances d'activation/désactivation.
-- La caméra **slerpe sa rotation** vers la cible (`rotationSharpness`, défaut 6) en plus du lissage de position.
-- **Option caméra `followAvatarRoll`** (défaut false) : la caméra suit le roll de l'avatar (`rollFollowStrength`), avec retard réglable (`rollFollowSharpness`), angle min de déclenchement (`rollFollowMinAngle`) et angle max de rattrapage rapide (`rollFollowMaxAngle` / `rollFollowCatchUpSharpness`). `ignoreBarrelRoll` (défaut true) empêche de suivre le roll pendant la figure 360°.
+- La caméra **slerpe sa rotation** vers la cible (`rotationSharpness`, défaut 6) en plus du lissage de position. Le roll suivi est un **angle caméra explicitement lissé**, appliqué autour de l'axe avant caméra (transition smoothstep, plus de bascule brutale).
+- **Option caméra `followAvatarRoll`** (défaut false) : la caméra suit le roll de l'avatar avec une **transition lissée** (smoothstep entre `rollFollowMinAngle` et `rollFollowMaxAngle`, puis rattrapage via `rollFollowCatchUpSharpness`). Le retard se règle avec `rollFollowSharpness`. `ignoreBarrelRoll` (défaut true) ramène la caméra à l'horizontale pendant la figure 360°.
 
 ## Secondary motion
 
