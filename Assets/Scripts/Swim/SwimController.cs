@@ -22,6 +22,17 @@ public class SwimController : MonoBehaviour
     [SerializeField, Min(1f)] private float cameraSteerSpeed = 120f;
     [SerializeField, Min(0.1f)] private float cameraSteerFullSpeed = 3f;
 
+    [Header("Assistance environnement")]
+    [SerializeField] private LayerMask envMask = ~0;
+    [SerializeField, Min(0.1f)] private float envSenseDistance = 4f;
+    [SerializeField, Min(0.1f)] private float envAvoidDistance = 2.5f;
+    [SerializeField, Min(0.1f)] private float envHoleDistance = 5f;
+    [SerializeField, Min(0.01f)] private float envCone = 0.6f;
+    [SerializeField, Range(0f, 1f)] private float envAvoidStrength = 0.8f;
+    [SerializeField, Range(0f, 1f)] private float envHoleStrength = 0.6f;
+    [SerializeField, Min(0.1f)] private float envClosingSpeedRef = 3f;
+    [SerializeField, Min(1f)] private float envSteerSpeed = 90f;
+
     [Header("Limites & figures")]
     [SerializeField, Min(0f)] private float maxRollAngle = 90f;
     [SerializeField, Min(0.05f)] private float flipGestureDelay = 0.25f;
@@ -51,6 +62,14 @@ public class SwimController : MonoBehaviour
     private Quaternion flipStartRotation;
     private Vector3 flipLocalAxis;
     private float flipAngleSign = 1f;
+
+    private bool avoidActive;
+    private Vector3 avoidDirection;
+    private Vector3 avoidNormal;
+    private float avoidWeight;
+    private bool holeActive;
+    private Vector3 holeDirection;
+    private float holeWeight;
 
     public float Speed => body != null ? body.linearVelocity.magnitude : 0f;
     public Vector3 Velocity => body != null ? body.linearVelocity : Vector3.zero;
@@ -94,7 +113,9 @@ public class SwimController : MonoBehaviour
 
         body.MoveRotation(body.rotation * Quaternion.Euler(angularVelocity * dt));
 
+        SenseEnvironment();
         ApplyCameraSteer(dt);
+        ApplyEnvironmentSteer(dt);
         ClampRoll();
         AutoLevelRoll(dt);
     }
@@ -122,8 +143,28 @@ public class SwimController : MonoBehaviour
             else targetVelocity = -body.transform.forward * (brake * reverseSpeed);
         }
 
+        if (targetVelocity.sqrMagnitude > 0.0001f)
+        {
+            if (holeActive && holeWeight > 0.001f)
+            {
+                Vector3 guided = holeDirection * targetVelocity.magnitude;
+                targetVelocity = Vector3.Lerp(targetVelocity, guided, holeWeight * 0.6f);
+            }
+            else if (avoidActive && avoidWeight > 0.001f)
+            {
+                Vector3 deflected = avoidDirection * targetVelocity.magnitude;
+                targetVelocity = Vector3.Lerp(targetVelocity, deflected, avoidWeight * 0.6f);
+            }
+        }
+
         float t = 1f - Mathf.Exp(-response * dt);
         body.linearVelocity = Vector3.Lerp(velocity, targetVelocity, t);
+
+        if (avoidActive)
+        {
+            float intoNormal = Vector3.Dot(body.linearVelocity, avoidNormal);
+            if (intoNormal < 0f) body.linearVelocity -= avoidNormal * intoNormal;
+        }
     }
 
     private void ApplyCameraSteer(float dt)
@@ -143,6 +184,146 @@ public class SwimController : MonoBehaviour
         if (angle < 0.01f) return;
 
         float step = Mathf.Min(angle, cameraSteerSpeed * influence * dt);
+        body.MoveRotation(Quaternion.AngleAxis(step, axis) * body.rotation);
+    }
+
+    private void SenseEnvironment()
+    {
+        avoidActive = false;
+        avoidWeight = 0f;
+        holeActive = false;
+        holeWeight = 0f;
+
+        if (throttle < 0.01f && Speed < 0.2f) return;
+
+        Vector3 f = body.transform.forward;
+        Vector3 r = body.transform.right;
+        Vector3 u = body.transform.up;
+        Vector3 origin = body.transform.position;
+
+        float nearest = float.MaxValue;
+        RaycastHit nearestHit = default;
+        bool anyBlocked = false;
+        Vector3 freeSum = Vector3.zero;
+        int freeCount = 0;
+        int total = 0;
+
+        for (int x = -1; x <= 1; x++)
+        {
+            for (int y = -1; y <= 1; y++)
+            {
+                Vector3 dir = (f + r * (x * envCone) + u * (y * envCone)).normalized;
+                total++;
+
+                if (CastFree(origin, dir, envSenseDistance, out RaycastHit hit))
+                {
+                    anyBlocked = true;
+                    if (hit.distance < nearest)
+                    {
+                        nearest = hit.distance;
+                        nearestHit = hit;
+                    }
+                }
+                else
+                {
+                    freeSum += dir;
+                    freeCount++;
+                }
+            }
+        }
+
+        if (anyBlocked && nearest <= envAvoidDistance)
+        {
+            Vector3 normal = nearestHit.normal;
+            float closing = -Vector3.Dot(body.linearVelocity, normal);
+
+            if (closing > 0.05f)
+            {
+                avoidActive = true;
+                avoidNormal = normal;
+
+                float proximity = 1f - Mathf.Clamp01(nearest / envAvoidDistance);
+                float closingFactor = Mathf.Clamp01(closing / envClosingSpeedRef);
+                avoidWeight = envAvoidStrength * proximity * closingFactor;
+
+                Vector3 velocity = body.linearVelocity;
+                Vector3 tangent = velocity - normal * Vector3.Dot(velocity, normal);
+
+                if (tangent.sqrMagnitude > 0.01f)
+                {
+                    avoidDirection = tangent.normalized;
+                }
+                else
+                {
+                    bool leftFree = !CastFree(origin, (f - r * envCone).normalized, envSenseDistance, out _);
+                    bool rightFree = !CastFree(origin, (f + r * envCone).normalized, envSenseDistance, out _);
+                    avoidDirection = leftFree && !rightFree ? -r : r;
+                }
+            }
+        }
+
+        if (anyBlocked && freeCount > 0 && freeCount < total)
+        {
+            Vector3 center = freeSum.normalized;
+            if (Vector3.Dot(center, f) > 0.5f)
+            {
+                float proximity = 1f - Mathf.Clamp01(nearest / envHoleDistance);
+                holeActive = true;
+                holeDirection = center;
+                holeWeight = envHoleStrength * proximity;
+            }
+        }
+    }
+
+    private bool CastFree(Vector3 origin, Vector3 direction, float maxDistance, out RaycastHit hit)
+    {
+        hit = default;
+        Vector3 current = origin;
+        float remaining = maxDistance;
+
+        for (int i = 0; i < 3; i++)
+        {
+            if (!Physics.Raycast(current, direction, out RaycastHit h, remaining, envMask, QueryTriggerInteraction.Ignore))
+                return false;
+
+            if (h.collider != null && h.collider.transform.IsChildOf(transform))
+            {
+                float advance = h.distance + 0.05f;
+                current += direction * advance;
+                remaining -= advance;
+                if (remaining <= 0f) return false;
+                continue;
+            }
+
+            hit = h;
+            return true;
+        }
+
+        return false;
+    }
+
+    private void ApplyEnvironmentSteer(float dt)
+    {
+        Vector3 desired;
+        float weight;
+
+        if (holeActive)
+        {
+            desired = holeDirection;
+            weight = holeWeight;
+        }
+        else if (avoidActive)
+        {
+            desired = avoidDirection;
+            weight = avoidWeight;
+        }
+        else return;
+
+        Quaternion delta = Quaternion.FromToRotation(body.transform.forward, desired);
+        delta.ToAngleAxis(out float angle, out Vector3 axis);
+        if (angle < 0.01f) return;
+
+        float step = Mathf.Min(angle, envSteerSpeed * weight * dt);
         body.MoveRotation(Quaternion.AngleAxis(step, axis) * body.rotation);
     }
 
@@ -183,6 +364,8 @@ public class SwimController : MonoBehaviour
         flipLocalAxis = localAxis;
         flipAngleSign = direction;
         angularVelocity = Vector3.zero;
+        avoidActive = false;
+        holeActive = false;
     }
 
     private void UpdateFlip(float dt)

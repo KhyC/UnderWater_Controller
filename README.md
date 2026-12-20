@@ -34,6 +34,7 @@ Modèle **nage directe et fluide**, inspirée d'ABZU et de la locomotion d'une r
 - Fenêtre entre les deux flicks : `flipGestureDelay` (défaut 0.25 s), durée de la figure : `flipDuration` (défaut 0.6 s)
 - Le roll est bridé à `maxRollAngle` en dehors des figures (et quasi vertical)
 - **Redressement auto** : après `rollAutoLevelDelay` secondes sans input roll, le corps revient doucement à l'horizontale à `rollAutoLevelSpeed`
+- **Assistance environnement** : guide doucement l'avatar pour éviter les murs et passer à travers les ouvertures
 
 ## Démarrage rapide
 
@@ -67,9 +68,25 @@ Le blockout (re-généré à chaque appel du menu, après suppression de l'ancie
 | `flipDuration` | Durée d'un barrel roll / looping |
 | `rollAutoLevelDelay` | Délai sans input roll avant le redressement auto (0 = désactivé) |
 | `rollAutoLevelSpeed` | Vitesse de redressement du roll (degrés/seconde, 0 = désactivé) |
+| `envMask` | Mask de collision utilisé par les capteurs |
+| `envSenseDistance` | Portée des capteurs |
+| `envAvoidDistance` | Distance d'activation de l'anti-mur |
+| `envHoleDistance` | Distance de détection des ouvertures |
+| `envCone` | Ouverture du cône de capteurs |
+| `envAvoidStrength` / `envHoleStrength` | Forces des assistances (0 = désactivé) |
+| `envClosingSpeedRef` | Vitesse de fermeture de référence pour l'anti-mur |
+| `envSteerSpeed` | Vitesse max de nudge d'orientation (degrés/seconde) |
 | `followSharpness` | Retard de la caméra |
 | `autoAlignSpeed` / `autoAlignDelay` | Auto-alignement de la caméra sur l'orientation du corps |
 | `speedFovAdd` | Ouverture de FOV avec la vitesse |
+
+## Assistance environnement
+
+Pendant la nage, un ensemble de 9 rayons dans un cône devant la créature détecte les surfaces :
+
+- **Anti-mur** : si une surface est proche et que la vitesse la ferme, l'avatar reçoit un nudge d'orientation vers la tangente libre (ou le côté le plus dégagé en face) et sa vitesse cible est déviée pour **glisser le long du mur**. La composante de vitesse entrant dans la surface est supprimée à chaque step physics.
+- **Guidage des ouvertures** : si des rayons passent (libres) tandis que d'autres sont bloqués, l'ouverture est détectée ; l'avatar est doucement centré vers son centre (`holeDirection`) et sa vitesse cible est guidée dans cette direction.
+- L'assistance environnement a priorité sur l'assistance caméra, et les deux cèdent devant les figures (barrel roll / looping).
 
 ## Secondary motion
 
