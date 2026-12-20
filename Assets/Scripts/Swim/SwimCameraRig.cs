@@ -4,31 +4,49 @@ using UnityEngine;
 public class SwimCameraRig : MonoBehaviour
 {
     [Header("References")]
+    [Tooltip("Transform de l'avatar à suivre.")]
     [SerializeField] private Transform target;
+    [Tooltip("Composant SwimController de l'avatar (auto-alignement et FOV).")]
     [SerializeField] private SwimController swimmer;
 
     [Header("Orbit")]
+    [Tooltip("Distance de la caméra derrière l'avatar.")]
     [SerializeField, Min(0.1f)] private float distance = 5f;
+    [Tooltip("Hauteur du point de focus au-dessus de l'avatar.")]
     [SerializeField] private float heightOffset = 1f;
+    [Tooltip("Sensibilité de la souris pour la caméra.")]
     [SerializeField, Min(0.0001f)] private float mouseSensitivity = 0.0025f;
+    [Tooltip("Vitesse de rotation de la caméra au stick droit.")]
     [SerializeField, Min(0f)] private float stickSpeed = 2.5f;
+    [Tooltip("Pitch minimal de la caméra.")]
     [SerializeField, Range(-89f, 0f)] private float minPitch = -60f;
+    [Tooltip("Pitch maximal de la caméra.")]
     [SerializeField, Range(0f, 89f)] private float maxPitch = 60f;
 
     [Header("Suivi")]
+    [Tooltip("Active l'auto-alignement de la caméra sur l'avatar.")]
     [SerializeField] private bool enableAutoAlign = true;
+    [Tooltip("La caméra suit le roll de l'avatar (pour tester).")]
     [SerializeField] private bool followAvatarRoll = false;
+    [Tooltip("Influence du roll de l'avatar sur la caméra (0 à 1).")]
     [SerializeField, Range(0f, 1f)] private float rollFollowStrength = 1f;
+    [Tooltip("Retard de la position de la caméra (plus petit = plus de retard).")]
     [SerializeField, Min(0.1f)] private float followSharpness = 6f;
+    [Tooltip("Lissage de la rotation caméra (plus petit = plus fluide).")]
     [SerializeField, Min(0.1f)] private float rotationSharpness = 6f;
     [SerializeField, Min(0f)] private float autoAlignSpeed = 1.5f;
     [SerializeField, Min(0f)] private float autoAlignDelay = 1.5f;
+    [Tooltip("Mask de collision pour le sphere cast caméra (0 = desactive).")]
     [SerializeField] private LayerMask collisionMask;
 
     [Header("Field of view")]
+    [Tooltip("Active l'ouverture de FOV avec la vitesse.")]
     [SerializeField] private bool enableSpeedFov = true;
+    [Tooltip("FOV de base de la caméra.")]
     [SerializeField, Min(1f)] private float baseFov = 60f;
+    [Tooltip("Ouverture de FOV ajoutée avec la vitesse.")]
     [SerializeField, Min(0f)] private float speedFovAdd = 20f;
+    [Tooltip("Vitesse de référence pour le FOV dynamique.")]
     [SerializeField, Min(0.1f)] private float fovSpeedReference = 5f;
 
     private Camera cam;
