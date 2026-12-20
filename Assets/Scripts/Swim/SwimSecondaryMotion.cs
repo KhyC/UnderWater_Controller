@@ -5,18 +5,32 @@ using UnityEngine;
 public class SwimSecondaryMotion : MonoBehaviour
 {
     [Header("Détection des chaînes")]
+    [Tooltip("Préfixes des bones à animer (noms du type Préfixe_001).")]
     [SerializeField] private string[] boneNamePrefixes = { "Tentacle", "TinyWing", "LargeWing" };
 
-    [Header("Suivi avec retard")]
-    [SerializeField, Min(0.1f)] private float followSpeed = 3f;
-    [SerializeField, Min(0f)] private float delayPerBone = 0.35f;
-    [SerializeField, Min(0f)] private float maxAngle = 60f;
+    [Header("Suivi du mouvement")]
+    [Tooltip("Réactivité globale du suivi (plus petit = plus de retard).")]
+    [SerializeField, Min(0.1f)] private float followSpeed = 4f;
+    [Tooltip("Retard additionnel par bone le long de la chaîne.")]
+    [SerializeField, Min(0f)] private float delayPerBone = 0.25f;
+    [Tooltip("Déviation monde maximale d'un bone.")]
+    [SerializeField, Min(0f)] private float maxAngle = 45f;
+    [Tooltip("Vitesse en dessous de laquelle les bones reviennent au repos.")]
     [SerializeField, Min(0f)] private float speedThreshold = 0.2f;
+    [Tooltip("Force du suivi du mouvement de l'avatar (0 = désactivé).")]
+    [SerializeField, Range(0f, 1f)] private float strength = 0.8f;
+
+    private class ChainBone
+    {
+        public int index;
+        public Transform bone;
+    }
 
     private class BoneState
     {
         public Transform bone;
         public Quaternion restLocalRotation;
+        public Vector3 restDirection;
         public float weight;
         public float followRate;
         public Quaternion deviation = Quaternion.identity;
@@ -24,15 +38,7 @@ public class SwimSecondaryMotion : MonoBehaviour
 
     private class ChainState
     {
-        public Transform rootBone;
-        public Vector3 restDirection;
         public readonly List<BoneState> bones = new List<BoneState>();
-    }
-
-    private class ChainBone
-    {
-        public int index;
-        public Transform bone;
     }
 
     private readonly List<ChainState> chains = new List<ChainState>();
@@ -78,21 +84,33 @@ public class SwimSecondaryMotion : MonoBehaviour
             pair.Value.Sort((a, b) => a.index.CompareTo(b.index));
             if (pair.Value.Count < 2) continue;
 
-            ChainState chain = new ChainState
-            {
-                rootBone = pair.Value[0].bone,
-                restDirection = pair.Value[1].bone.localPosition.normalized
-            };
-
+            ChainState chain = new ChainState();
             int count = pair.Value.Count;
-            float weightSum = count * (count + 1) / 2f;
+
             for (int i = 0; i < count; i++)
             {
+                Transform bone = pair.Value[i].bone;
+                Vector3 restDirection;
+
+                if (i + 1 < count && pair.Value[i + 1].bone.parent == bone)
+                {
+                    restDirection = pair.Value[i + 1].bone.localPosition.normalized;
+                }
+                else if (i > 0)
+                {
+                    restDirection = chain.bones[i - 1].restDirection;
+                }
+                else
+                {
+                    restDirection = Vector3.up;
+                }
+
                 chain.bones.Add(new BoneState
                 {
-                    bone = pair.Value[i].bone,
-                    restLocalRotation = pair.Value[i].bone.localRotation,
-                    weight = (i + 1f) / weightSum,
+                    bone = bone,
+                    restLocalRotation = bone.localRotation,
+                    restDirection = restDirection,
+                    weight = (i + 1f) / count,
                     followRate = followSpeed / (1f + delayPerBone * i)
                 });
             }
@@ -116,26 +134,33 @@ public class SwimSecondaryMotion : MonoBehaviour
 
         Vector3 velocity = swimmer.Velocity;
         bool moving = velocity.magnitude > speedThreshold;
+        Vector3 trailWorld = moving ? -velocity.normalized : Vector3.zero;
 
         foreach (ChainState chain in chains)
         {
-            Quaternion delta = Quaternion.identity;
-
-            if (moving)
-            {
-                Vector3 trailWorld = -velocity.normalized;
-                Vector3 trailLocal = Quaternion.Inverse(chain.rootBone.rotation) * trailWorld;
-                delta = Quaternion.FromToRotation(chain.restDirection, trailLocal);
-
-                delta.ToAngleAxis(out float angle, out Vector3 axis);
-                if (angle > maxAngle) delta = Quaternion.AngleAxis(maxAngle, axis);
-            }
-
             foreach (BoneState state in chain.bones)
             {
-                Quaternion target = Quaternion.Slerp(Quaternion.identity, delta, state.weight);
+                Transform parent = state.bone.parent;
+                Quaternion parentRotation = parent != null ? parent.rotation : Quaternion.identity;
+
+                Vector3 restWorldDirection = parentRotation * state.restDirection;
+                Quaternion delta = Quaternion.identity;
+
+                if (moving)
+                {
+                    Quaternion toTrail = Quaternion.FromToRotation(restWorldDirection, trailWorld);
+                    toTrail.ToAngleAxis(out float angle, out Vector3 axis);
+                    if (angle > maxAngle) toTrail = Quaternion.AngleAxis(maxAngle, axis);
+
+                    float weight = strength * state.weight;
+                    Quaternion deltaWorld = Quaternion.Slerp(Quaternion.identity, toTrail, weight);
+                    Vector3 desiredWorldDirection = deltaWorld * restWorldDirection;
+                    Vector3 desiredLocalDirection = Quaternion.Inverse(parentRotation) * desiredWorldDirection;
+                    delta = Quaternion.FromToRotation(state.restDirection, desiredLocalDirection);
+                }
+
                 float t = 1f - Mathf.Exp(-state.followRate * dt);
-                state.deviation = Quaternion.Slerp(state.deviation, target, t);
+                state.deviation = Quaternion.Slerp(state.deviation, delta, t);
                 state.bone.localRotation = state.restLocalRotation * state.deviation;
             }
         }

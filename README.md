@@ -113,9 +113,25 @@ Tous les bool sont à **true par défaut** (comportement inchangé) et peuvent �
 - La caméra **slerpe sa rotation** vers la cible (`rotationSharpness`, défaut 6) en plus du lissage de position. Le roll suivi est un **angle caméra explicitement lissé**, appliqué autour de l'axe avant caméra (transition smoothstep, plus de bascule brutale). Le roll du player est **déroulé en continu** (pas de saut à ±180°) et appliqué **après** le lissage de la rotation de base, pour éviter les tours parasites à 180°.
 - **Option caméra `followAvatarRoll`** (défaut false) : la caméra suit le roll de l'avatar avec une **transition lissée** (smoothstep entre `rollFollowMinAngle` et `rollFollowMaxAngle`, puis rattrapage via `rollFollowCatchUpSharpness`). Le retard se règle avec `rollFollowSharpness`. `ignoreBarrelRoll` (défaut true) ramène la caméra à l'horizontale pendant la figure 360°.
 
-## Secondary motion
+## Secondary motion (tentacules / ailes)
 
-Le script `SwimSecondaryMotion` (retard des tentacules / ailes) est présent dans le repo mais **non branché** pour le moment : il sera retravaillé.
+`SwimSecondaryMotion` est branché sur la créature quand `Assets/Meshes/Avatar.fbx` est utilisé (composant désactivable dans l'Inspector).
+
+Squelette vérifié dans le FBX :
+
+- Armature → Spine1 → Spine2 → Spine3 → 4 chaînes de tentacules de 8 bones (`TentacleRT/LT/RB/LB_001..008`)
+- Spine2 → `TinyWingR/L` (5 bones), Armature → `LargeWingR/L` (5 bones), Armature → Neck → Head
+- Les bones pointent le long de leur **axe local +Y** vers l'enfant ; la tête de l'avatar pointe vers **-Z** du FBX (d'où `AvatarYawOffset = 180` dans la démo)
+
+Approche : pour chaque bone, une **direction monde cible** blend sa direction de repos avec la direction opposée à la vitesse de l'avatar. Le delta local est lissé avec un retard croissant vers la pointe. Les cibles monde évitent l'enroulement en spirale des rotations locales cumulées.
+
+| Paramètre | Effet |
+|---|---|
+| `followSpeed` | Réactivité globale (plus petit = plus de retard) |
+| `delayPerBone` | Retard additionnel par bone |
+| `maxAngle` | Déviation monde max d'un bone |
+| `speedThreshold` | Vitesse sous laquelle les bones reviennent au repos |
+| `strength` | Force du suivi (0 = désactivé) |
 
 ## Notes techniques
 
