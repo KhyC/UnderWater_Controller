@@ -140,11 +140,13 @@ Approche : pour chaque bone, une **direction monde cible** blend sa direction de
 
 ## Haptique (rumble basique)
 
-`SwimHaptics` est ajouté sur la créature de démo. Il vibre du côté de la surface quand l'anti-mur se déclenche :
+`SwimHaptics` est ajouté sur la créature de démo. Il vibre du côté de la surface quand tu passes **proche et vite** :
 
-- Côté gauche/droite via le produit scalaire de la normale de surface et de l'axe droit de l'avatar
-- Intensité lissée (`hapticSmooth`), envoyée toutes les `hapticUpdateInterval`
-- `enableHaptics`, `hapticStrength`, `hapticMinWeight`
+- Déclenchement : distance < `hapticSurfaceDistance` et vitesse > `hapticMinSpeed` (pas besoin d'être en collision)
+- Intensité : proximité × vitesse (`hapticSpeedReference`) × `hapticStrength`, lissée (`hapticSmooth`)
+- Côté gauche/droite via la normale de la surface la plus proche et l'axe droit de l'avatar
+- Envoi toutes les `hapticUpdateInterval`, reset à 0 à la désactivation
+- `debugHaptics` log le device détecté et l'activation de la vibration
 
 Limites : rumble stéréo basique via `Gamepad.SetMotorSpeeds` sur les devices/plateformes supportés (Xbox Windows, DualShock/DualSense USB). Pas de HD Rumble DualSense, pas de rumble Bluetooth PS ni WebGL.
 

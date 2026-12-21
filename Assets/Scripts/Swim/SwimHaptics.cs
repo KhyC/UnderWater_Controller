@@ -9,21 +9,29 @@ public class SwimHaptics : MonoBehaviour
     [SerializeField] private bool enableHaptics = true;
     [Tooltip("Intensité maximale de la vibration (0 à 1).")]
     [SerializeField, Range(0f, 1f)] private float hapticStrength = 0.7f;
-    [Tooltip("Seuil d'activation de l'assistance anti-mur pour vibrer.")]
-    [SerializeField, Min(0f)] private float hapticMinWeight = 0.15f;
+    [Tooltip("Distance de surface qui active la vibration.")]
+    [SerializeField, Min(0.1f)] private float hapticSurfaceDistance = 2.5f;
+    [Tooltip("Vitesse minimale pour vibrer en passant près d'une surface.")]
+    [SerializeField, Min(0f)] private float hapticMinSpeed = 0.5f;
+    [Tooltip("Vitesse de référence pour l'intensité de vibration.")]
+    [SerializeField, Min(0.1f)] private float hapticSpeedReference = 4f;
     [Tooltip("Temps entre deux envois de rumble à la manette.")]
     [SerializeField, Min(0.01f)] private float hapticUpdateInterval = 0.05f;
     [Tooltip("Lissage des intensités de vibration.")]
     [SerializeField, Min(0.1f)] private float hapticSmooth = 6f;
+    [Tooltip("Log les infos de diagnostic haptique.")]
+    [SerializeField] private bool debugHaptics = true;
 
     private SwimController swimmer;
     private float currentLeft;
     private float currentRight;
     private float sinceLastSend;
+    private bool loggedActive;
 
-    private void Awake()
+    private void Start()
     {
-        swimmer = GetComponent<SwimController>();
+        if (debugHaptics)
+            Debug.Log("SwimHaptics : gamepad=" + (Gamepad.current != null ? Gamepad.current.GetType().Name : "aucun"));
     }
 
     private void Update()
@@ -31,13 +39,36 @@ public class SwimHaptics : MonoBehaviour
         float dt = Time.deltaTime;
         float targetLeft = 0f;
         float targetRight = 0f;
+        float intensity = 0f;
 
-        if (enableHaptics && swimmer != null && swimmer.AvoidActive && swimmer.AvoidWeight > hapticMinWeight)
+        if (enableHaptics && swimmer != null)
         {
-            float intensity = hapticStrength * Mathf.Clamp01(swimmer.AvoidWeight * 1.5f);
-            float side = Mathf.Clamp(Vector3.Dot(swimmer.AvoidNormal, transform.right), -1f, 1f);
-            targetLeft = intensity * (0.5f + 0.5f * side);
-            targetRight = intensity * (0.5f - 0.5f * side);
+            float distance = swimmer.NearestSurfaceDistance;
+            float speed = swimmer.Speed;
+
+            if (distance < hapticSurfaceDistance && speed > hapticMinSpeed)
+            {
+                float proximity = 1f - Mathf.Clamp01(distance / hapticSurfaceDistance);
+                float speedFactor = Mathf.Clamp01(speed / hapticSpeedReference);
+                intensity = hapticStrength * proximity * speedFactor;
+
+                float side = Mathf.Clamp(Vector3.Dot(swimmer.NearestSurfaceNormal, transform.right), -1f, 1f);
+                targetLeft = intensity * (0.5f + 0.5f * side);
+                targetRight = intensity * (0.5f - 0.5f * side);
+            }
+        }
+
+        if (debugHaptics)
+        {
+            if (intensity > 0.01f && !loggedActive)
+            {
+                loggedActive = true;
+                Debug.Log("SwimHaptics : vibration active intensity=" + intensity.ToString("0.00"));
+            }
+            else if (intensity <= 0.01f)
+            {
+                loggedActive = false;
+            }
         }
 
         float k = 1f - Mathf.Exp(-hapticSmooth * dt);

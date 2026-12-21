@@ -140,6 +140,8 @@ public class SwimController : MonoBehaviour
     private bool holeActive;
     private Vector3 holeDirection;
     private float holeWeight;
+    private float nearestSurfaceDistance = float.MaxValue;
+    private Vector3 nearestSurfaceNormal = Vector3.zero;
 
     public float Speed => body != null ? body.linearVelocity.magnitude : 0f;
     public Vector3 Velocity => body != null ? body.linearVelocity : Vector3.zero;
@@ -148,6 +150,8 @@ public class SwimController : MonoBehaviour
     public bool AvoidActive => avoidActive;
     public float AvoidWeight => avoidWeight;
     public Vector3 AvoidNormal => avoidNormal;
+    public float NearestSurfaceDistance => nearestSurfaceDistance;
+    public Vector3 NearestSurfaceNormal => nearestSurfaceNormal;
 
     private void Awake()
     {
@@ -279,6 +283,8 @@ public class SwimController : MonoBehaviour
         Vector3 targetAvoidNormal = avoidNormal;
         Vector3 targetHoleDirection = holeDirection;
         float nearestSurface = float.MaxValue;
+        nearestSurfaceDistance = float.MaxValue;
+        nearestSurfaceNormal = Vector3.zero;
 
         bool sensing = (enableWallAvoid || enableHoleGuidance) && (throttle > 0.01f || Speed > 0.2f);
 
@@ -311,6 +317,8 @@ public class SwimController : MonoBehaviour
                             nearest = hit.distance;
                             nearestHit = hit;
                             nearestSurface = hit.distance;
+                            nearestSurfaceDistance = hit.distance;
+                            nearestSurfaceNormal = hit.normal;
                         }
                     }
                     else
