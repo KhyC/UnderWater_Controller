@@ -138,6 +138,16 @@ Approche : pour chaque bone, une **direction monde cible** blend sa direction de
 | `speedThreshold` | Vitesse sous laquelle les bones reviennent au repos |
 | `strength` | Force du suivi (0 = désactivé) |
 
+## Haptique (rumble basique)
+
+`SwimHaptics` est ajouté sur la créature de démo. Il vibre du côté de la surface quand l'anti-mur se déclenche :
+
+- Côté gauche/droite via le produit scalaire de la normale de surface et de l'axe droit de l'avatar
+- Intensité lissée (`hapticSmooth`), envoyée toutes les `hapticUpdateInterval`
+- `enableHaptics`, `hapticStrength`, `hapticMinWeight`
+
+Limites : rumble stéréo basique via `IDualMotorRumble` sur les devices/plateformes supportés (Xbox Windows, DualShock/DualSense USB). Pas de HD Rumble DualSense, pas de rumble Bluetooth PS ni WebGL.
+
 ## Notes techniques
 
 - Écrit pour Unity 6 (`Rigidbody.linearVelocity`).

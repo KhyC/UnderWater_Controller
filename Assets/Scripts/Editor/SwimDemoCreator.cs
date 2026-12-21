@@ -69,6 +69,7 @@ public static class SwimDemoCreator
         collider.size = new Vector3(2.4f, 0.5f, 2.8f);
 
         root.AddComponent<SwimController>();
+        root.AddComponent<SwimHaptics>();
 
         GameObject visual = new GameObject("CreatureVisual");
         visual.transform.SetParent(root.transform, false);
