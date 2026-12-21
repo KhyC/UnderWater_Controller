@@ -451,7 +451,13 @@ public class SwimController : MonoBehaviour
 
         angularVelocity = Vector3.zero;
         avoidActive = false;
+        avoidWeight = 0f;
+        avoidDirection = Vector3.zero;
         holeActive = false;
+        holeWeight = 0f;
+        holeDirection = Vector3.zero;
+        lastPitchDirection = 0;
+        lastRollDirection = 0;
     }
 
     private void UpdateFlip(float dt)

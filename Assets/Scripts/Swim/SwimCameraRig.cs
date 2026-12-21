@@ -128,7 +128,13 @@ public class SwimCameraRig : MonoBehaviour
         float targetRoll = 0f;
         float sharpness = rotationSharpness;
 
-        if (followAvatarRoll && target != null && TryGetAvatarRoll(out float avatarRoll))
+        float avatarRoll = 0f;
+        bool valid = followAvatarRoll && target != null && TryGetAvatarRoll(out avatarRoll);
+        if (!valid)
+        {
+            hasPreviousAvatarRoll = false;
+        }
+        else
         {
             if (hasPreviousAvatarRoll)
             {
@@ -148,13 +154,16 @@ public class SwimCameraRig : MonoBehaviour
                 followFactor = followFactor * followFactor * (3f - 2f * followFactor);
 
                 targetRoll = avatarRoll * rollFollowStrength * followFactor;
-
                 sharpness = absRoll > rollFollowMaxAngle ? rollFollowCatchUpSharpness : rollFollowSharpness;
             }
         }
 
         float k = 1f - Mathf.Exp(-sharpness * Time.deltaTime);
         cameraRollAngle += Mathf.DeltaAngle(cameraRollAngle, targetRoll) * k;
+        cameraRollAngle = Mathf.Repeat(cameraRollAngle + 180f, 360f) - 180f;
+
+        if (Mathf.Abs(targetRoll) < 0.01f && Mathf.Abs(cameraRollAngle) < 0.05f)
+            cameraRollAngle = 0f;
     }
 
     private bool TryGetAvatarRoll(out float rollAngle)
