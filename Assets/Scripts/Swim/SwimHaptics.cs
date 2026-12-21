@@ -54,8 +54,9 @@ public class SwimHaptics : MonoBehaviour
 
     private void ApplyRumble(float left, float right)
     {
-        if (Gamepad.current is IDualMotorRumble rumble)
-            rumble.SetMotorSpeeds(left, right);
+        Gamepad gamepad = Gamepad.current;
+        if (gamepad != null)
+            gamepad.SetMotorSpeeds(left, right);
     }
 
     private void OnDisable()

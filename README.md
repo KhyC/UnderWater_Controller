@@ -146,7 +146,7 @@ Approche : pour chaque bone, une **direction monde cible** blend sa direction de
 - Intensité lissée (`hapticSmooth`), envoyée toutes les `hapticUpdateInterval`
 - `enableHaptics`, `hapticStrength`, `hapticMinWeight`
 
-Limites : rumble stéréo basique via `IDualMotorRumble` sur les devices/plateformes supportés (Xbox Windows, DualShock/DualSense USB). Pas de HD Rumble DualSense, pas de rumble Bluetooth PS ni WebGL.
+Limites : rumble stéréo basique via `Gamepad.SetMotorSpeeds` sur les devices/plateformes supportés (Xbox Windows, DualShock/DualSense USB). Pas de HD Rumble DualSense, pas de rumble Bluetooth PS ni WebGL.
 
 ## Notes techniques
 
