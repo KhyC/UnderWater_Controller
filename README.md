@@ -146,7 +146,7 @@ Approche : pour chaque bone, une **direction monde cible** blend sa direction de
 - Intensité : proximité × vitesse (`hapticSpeedReference`) × `hapticStrength`, lissée (`hapticSmooth`)
 - Côté gauche/droite via la normale de la surface la plus proche et l'axe droit de l'avatar
 - Envoi toutes les `hapticUpdateInterval`, reset à 0 à la désactivation
-- `debugHaptics` log le device détecté et l'activation de la vibration
+- `debugHaptics` log le device détecté et l'activation de la vibration ; **F8** déclenche un test rumble de 0.5 s pour vérifier le device
 
 Limites : rumble stéréo basique via `Gamepad.SetMotorSpeeds` sur les devices/plateformes supportés (Xbox Windows, DualShock/DualSense USB). Pas de HD Rumble DualSense, pas de rumble Bluetooth PS ni WebGL.
 

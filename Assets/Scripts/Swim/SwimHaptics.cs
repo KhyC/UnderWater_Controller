@@ -27,6 +27,7 @@ public class SwimHaptics : MonoBehaviour
     private float currentRight;
     private float sinceLastSend;
     private bool loggedActive;
+    private float testRumbleUntil = -10f;
 
     private void Start()
     {
@@ -71,6 +72,12 @@ public class SwimHaptics : MonoBehaviour
             }
         }
 
+        if (debugHaptics && Keyboard.current != null && Keyboard.current.f8Key.wasPressedThisFrame)
+        {
+            testRumbleUntil = Time.time + 0.5f;
+            Debug.Log("SwimHaptics : test rumble F8");
+        }
+
         float k = 1f - Mathf.Exp(-hapticSmooth * dt);
         currentLeft = Mathf.Lerp(currentLeft, targetLeft, k);
         currentRight = Mathf.Lerp(currentRight, targetRight, k);
@@ -79,7 +86,8 @@ public class SwimHaptics : MonoBehaviour
         if (sinceLastSend >= hapticUpdateInterval)
         {
             sinceLastSend = 0f;
-            ApplyRumble(currentLeft, currentRight);
+            if (Time.time < testRumbleUntil) ApplyRumble(0.6f, 0.6f);
+            else ApplyRumble(currentLeft, currentRight);
         }
     }
 

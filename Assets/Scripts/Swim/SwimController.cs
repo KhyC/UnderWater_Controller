@@ -286,7 +286,7 @@ public class SwimController : MonoBehaviour
         nearestSurfaceDistance = float.MaxValue;
         nearestSurfaceNormal = Vector3.zero;
 
-        bool sensing = (enableWallAvoid || enableHoleGuidance) && (throttle > 0.01f || Speed > 0.2f);
+        bool sensing = throttle > 0.01f || Speed > 0.2f;
 
         if (sensing)
         {
