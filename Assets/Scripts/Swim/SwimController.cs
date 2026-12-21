@@ -69,6 +69,18 @@ public class SwimController : MonoBehaviour
     [Tooltip("Lissage temporel des pondérations/directions d'assistance.")]
     [SerializeField, Min(0.1f)] private float envSmooth = 3f;
 
+    [Header("Wall U-turn")]
+    [Tooltip("Déclenche automatiquement le demi-tour vertical + redressement à pleine vitesse sur un mur.")]
+    [SerializeField] private bool enableWallUTurn = false;
+    [Tooltip("Vitesse minimale pour déclencher le wall U-turn.")]
+    [SerializeField, Min(0.1f)] private float wallUTurnMinSpeed = 3.5f;
+    [Tooltip("Distance au mur pour déclencher le wall U-turn.")]
+    [SerializeField, Min(0.1f)] private float wallUTurnDistance = 1.5f;
+    [Tooltip("Direction du demi-tour : 1 = avant/plonge, -1 = arrière/monte.")]
+    [SerializeField] private int wallUTurnDirection = 1;
+    [Tooltip("Délai avant de pouvoir redéclencher un wall U-turn.")]
+    [SerializeField, Min(0.1f)] private float wallUTurnCooldown = 1.5f;
+
     [Header("Limites & figures")]
     [Tooltip("Active les gestes de figures (barrel roll / looping).")]
     [SerializeField] private bool enableFlipGestures = true;
@@ -82,6 +94,8 @@ public class SwimController : MonoBehaviour
     [SerializeField, Min(0.05f)] private float flipGestureDelay = 0.25f;
     [Tooltip("Durée d'un barrel roll / looping.")]
     [SerializeField, Min(0.1f)] private float flipDuration = 0.6f;
+    [Tooltip("Durée du redressement roll après le 180° vertical du looping.")]
+    [SerializeField, Min(0.05f)] private float flipLevelDuration = 0.35f;
     [Tooltip("Angle du looping vertical (défaut 180°).")]
     [SerializeField, Min(1f)] private float flipAngle = 180f;
     [Tooltip("Angle du barrel roll (défaut 360°).")]
@@ -116,6 +130,8 @@ public class SwimController : MonoBehaviour
     private bool flipVertical;
     private float flipLevelAngle;
     private Vector3 flipLevelAxis;
+    private bool pendingWallUTurn;
+    private float nextWallUTurnTime = -10f;
 
     private bool avoidActive;
     private Vector3 avoidDirection;
@@ -150,6 +166,12 @@ public class SwimController : MonoBehaviour
         throttle = SwimInput.ReadThrottle();
         brake = SwimInput.ReadBrake();
         sprintHeld = SwimInput.SprintHeld();
+
+        if (pendingWallUTurn)
+        {
+            pendingWallUTurn = false;
+            if (enableWallUTurn && !isFlipping) StartFlip(Vector3.right, wallUTurnDirection);
+        }
 
         if (isFlipping)
         {
@@ -253,6 +275,7 @@ public class SwimController : MonoBehaviour
         Vector3 targetAvoidDirection = avoidDirection;
         Vector3 targetAvoidNormal = avoidNormal;
         Vector3 targetHoleDirection = holeDirection;
+        float nearestSurface = float.MaxValue;
 
         bool sensing = (enableWallAvoid || enableHoleGuidance) && (throttle > 0.01f || Speed > 0.2f);
 
@@ -284,6 +307,7 @@ public class SwimController : MonoBehaviour
                         {
                             nearest = hit.distance;
                             nearestHit = hit;
+                            nearestSurface = hit.distance;
                         }
                     }
                     else
@@ -350,6 +374,13 @@ public class SwimController : MonoBehaviour
 
         avoidActive = avoidWeight > 0.01f;
         holeActive = holeWeight > 0.01f;
+
+        if (enableWallUTurn && !isFlipping && Time.time >= nextWallUTurnTime
+            && targetAvoidWeight > 0.01f && nearestSurface <= wallUTurnDistance && Speed >= wallUTurnMinSpeed)
+        {
+            nextWallUTurnTime = Time.time + wallUTurnCooldown;
+            pendingWallUTurn = true;
+        }
     }
 
     private static Vector3 SmoothDirection(Vector3 current, Vector3 target, float k)
@@ -430,7 +461,13 @@ public class SwimController : MonoBehaviour
 
     private void RequestFlip(Vector3 localAxis, int direction)
     {
-        if (!enableFlipGestures || isFlipping) return;
+        if (!enableFlipGestures) return;
+        StartFlip(localAxis, direction);
+    }
+
+    private void StartFlip(Vector3 localAxis, int direction)
+    {
+        if (isFlipping) return;
         isFlipping = true;
         flipElapsed = 0f;
         flipStartRotation = body.rotation;
@@ -463,16 +500,22 @@ public class SwimController : MonoBehaviour
     private void UpdateFlip(float dt)
     {
         flipElapsed += dt;
-        float t = Mathf.Clamp01(flipElapsed / flipDuration);
-        float angle = flipVertical ? flipAngle : rollFlipAngle;
-        Quaternion rotation = flipStartRotation * Quaternion.AngleAxis(angle * flipAngleSign * t, flipLocalAxis);
 
-        if (flipVertical && Mathf.Abs(flipLevelAngle) > 0.01f)
-            rotation = Quaternion.AngleAxis(flipLevelAngle * t, flipLevelAxis) * rotation;
+        float levelDuration = flipVertical && Mathf.Abs(flipLevelAngle) > 0.01f ? flipLevelDuration : 0f;
+        float pitchT = Mathf.Clamp01(flipElapsed / flipDuration);
+        float angle = flipVertical ? flipAngle : rollFlipAngle;
+        Quaternion rotation = flipStartRotation * Quaternion.AngleAxis(angle * flipAngleSign * pitchT, flipLocalAxis);
+
+        if (levelDuration > 0f)
+        {
+            float levelT = Mathf.Clamp01((flipElapsed - flipDuration) / levelDuration);
+            levelT = levelT * levelT * (3f - 2f * levelT);
+            rotation = Quaternion.AngleAxis(flipLevelAngle * levelT, flipLevelAxis) * rotation;
+        }
 
         body.MoveRotation(rotation);
 
-        if (t >= 1f) isFlipping = false;
+        if (flipElapsed >= flipDuration + levelDuration) isFlipping = false;
     }
 
     private void ClampRoll(ref Quaternion rotation)

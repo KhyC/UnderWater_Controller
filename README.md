@@ -29,12 +29,13 @@ Modèle **nage directe et fluide**, inspirée d'ABZU et de la locomotion d'une r
 
 **Figures (gestes rapides)** :
 - **Barrel roll** : flick roll gauche puis roll droite très rapidement (ou l'inverse) — toujours **360°** (`rollFlipAngle`)
-- **Looping vertical** : flick pitch avant puis arrière très rapidement (ou l'inverse) — **180° de pitch** (`flipAngle`), avec **redressement du dessus en Up** en fin de figure (roll jusqu'à 180° selon l'orientation de départ)
+- **Looping vertical** : flick pitch avant puis arrière très rapidement (ou l'inverse) — **180° de pitch d'abord** (`flipAngle`), **puis redressement du dessus en Up** pendant `flipLevelDuration` (roll jusqu'à 180° selon l'orientation de départ)
 - La direction de la figure suit le **second** flick ; la trajectoire de nage est conservée pendant la figure
 - Fenêtre entre les deux flicks : `flipGestureDelay` (défaut 0.25 s), durée de la figure : `flipDuration` (défaut 0.6 s)
 - Le roll est bridé à `maxRollAngle` en dehors des figures (et quasi vertical)
 - **Redressement auto** : après `rollAutoLevelDelay` secondes sans input roll, le corps revient doucement à l'horizontale à `rollAutoLevelSpeed`
 - **Assistance environnement** : guide doucement l'avatar pour éviter les murs et passer à travers les ouvertures
+- **Wall U-turn** (option `enableWallUTurn`, défaut false) : à pleine vitesse (`wallUTurnMinSpeed`) et très près d'un mur (`wallUTurnDistance`), déclenche automatiquement le looping vertical + redressement, avec cooldown (`wallUTurnCooldown`) et direction (`wallUTurnDirection`)
 
 ## Démarrage rapide
 
@@ -68,6 +69,10 @@ Le blockout (re-généré à chaque appel du menu, après suppression de l'ancie
 | `flipDuration` | Durée d'un barrel roll / looping |
 | `flipAngle` | Angle du looping vertical (défaut 180°) |
 | `rollFlipAngle` | Angle du barrel roll (défaut 360°, toujours un tour complet) |
+| `flipLevelDuration` | Durée du redressement roll après le 180° vertical |
+| `enableWallUTurn` | Active le wall U-turn automatique (défaut false) |
+| `wallUTurnMinSpeed` / `wallUTurnDistance` | Vitesse et distance de déclenchement du wall U-turn |
+| `wallUTurnDirection` / `wallUTurnCooldown` | Direction (1/-1) et cooldown du wall U-turn |
 | `rollAutoLevelDelay` | Délai sans input roll avant le redressement auto (0 = désactivé) |
 | `rollAutoLevelSpeed` | Vitesse de redressement du roll (degrés/seconde, 0 = désactivé) |
 | `envMask` | Mask de collision utilisé par les capteurs |
